@@ -1,0 +1,64 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  fetchFinding,
+  fetchFindings,
+  fetchMetrics,
+  submitDecision,
+  uploadScan,
+} from "./client";
+import type { DecisionAction } from "./schemas";
+import { queryKeys } from "@/hooks/queryKeys";
+
+/** Obtiene las métricas agregadas del dashboard. */
+export function useMetrics() {
+  return useQuery({
+    queryKey: queryKeys.metrics,
+    queryFn: fetchMetrics,
+  });
+}
+
+/** Lista los hallazgos, opcionalmente filtrados por severidad en el servidor. */
+export function useFindings(filters?: { severity?: string }) {
+  return useQuery({
+    queryKey: queryKeys.findingsList(filters?.severity),
+    queryFn: () => fetchFindings(filters),
+  });
+}
+
+/** Obtiene el detalle auditable de un hallazgo. */
+export function useFinding(findingId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.findingDetail(findingId ?? ""),
+    queryFn: () => fetchFinding(findingId as string),
+    enabled: Boolean(findingId),
+  });
+}
+
+/** Registra una decisión humana y refresca detalle, lista y métricas. */
+export function useSubmitDecision(findingId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: { action: DecisionAction; note: string }) =>
+      submitDecision(findingId, payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.findingDetail(findingId), data);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+    },
+  });
+}
+
+/** Sube un log y ejecuta ingesta, detección y triaje en el backend. */
+export function useScan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (file: File) => uploadScan(file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+    },
+  });
+}

@@ -61,6 +61,14 @@ class Settings(BaseSettings):
         default=Path("./rules/signatures.yaml"),
         description="Ruta al catálogo YAML de reglas.",
     )
+    report_path: Path = Field(
+        default=Path("./report.json"),
+        description="Reporte determinista generado por el comando `scan`.",
+    )
+    triage_path: Path = Field(
+        default=Path("./triage.json"),
+        description="Reporte enriquecido generado por el comando `triage`.",
+    )
 
 
 @lru_cache(maxsize=1)

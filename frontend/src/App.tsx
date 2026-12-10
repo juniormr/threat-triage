@@ -1,5 +1,39 @@
-import { DashboardPage } from "./pages/DashboardPage";
+import { Compass } from "lucide-react";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+
+import { EmptyState } from "@/components/common/EmptyState";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { FindingDetailPage } from "@/pages/FindingDetailPage";
+import { FindingsPage } from "@/pages/FindingsPage";
+
+function NotFoundPage() {
+  return (
+    <EmptyState
+      icon={Compass}
+      title="Página no encontrada"
+      description="La ruta solicitada no existe en el panel de Threat Triage."
+      action={
+        <Button asChild variant="outline" size="sm">
+          <Link to="/">Volver al dashboard</Link>
+        </Button>
+      }
+    />
+  );
+}
 
 export default function App() {
-  return <DashboardPage />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="findings" element={<FindingsPage />} />
+          <Route path="findings/:findingId" element={<FindingDetailPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
 }

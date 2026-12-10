@@ -1,0 +1,147 @@
+[
+  {
+    "id": "nginx-000016:SQLI-001",
+    "event_id": "nginx-000016",
+    "rule_id": "SQLI-001",
+    "matcher": "aho_corasick",
+    "evidence": "union select",
+    "severity_base": "critical",
+    "llm_triage": {
+      "severity": "critical",
+      "rationale": "El evento activa la regla SQLI-001 con la evidencia 'union select'. Se incluye además una cita inventada para comprobar que el verificador no confía ciegamente en el modelo.",
+      "claims": [
+        {
+          "id": "nginx-000016:SQLI-001:claim-1",
+          "event_id": "nginx-000016",
+          "quote": "union select",
+          "verified": true,
+          "reason": "Cita verificada literalmente en el evento"
+        },
+        {
+          "id": "nginx-000016:SQLI-001:claim-2",
+          "event_id": "nginx-000016",
+          "quote": "DROP TABLE users; -- evidencia inventada por el modelo",
+          "verified": false,
+          "reason": "Cita no encontrada en el evento"
+        }
+      ]
+    },
+    "decision": "escalated"
+  },
+  {
+    "id": "nginx-000017:XSS-001",
+    "event_id": "nginx-000017",
+    "rule_id": "XSS-001",
+    "matcher": "aho_corasick",
+    "evidence": "<script>",
+    "severity_base": "high",
+    "llm_triage": {
+      "severity": "high",
+      "rationale": "El evento activa la regla XSS-001 con la evidencia '<script>'. Se incluye además una cita inventada para comprobar que el verificador no confía ciegamente en el modelo.",
+      "claims": [
+        {
+          "id": "nginx-000017:XSS-001:claim-1",
+          "event_id": "nginx-000017",
+          "quote": "<script>",
+          "verified": true,
+          "reason": "Cita verificada literalmente en el evento"
+        },
+        {
+          "id": "nginx-000017:XSS-001:claim-2",
+          "event_id": "nginx-000017",
+          "quote": "DROP TABLE users; -- evidencia inventada por el modelo",
+          "verified": false,
+          "reason": "Cita no encontrada en el evento"
+        }
+      ]
+    },
+    "decision": "escalated"
+  },
+  {
+    "id": "nginx-000018:TRAV-001",
+    "event_id": "nginx-000018",
+    "rule_id": "TRAV-001",
+    "matcher": "aho_corasick",
+    "evidence": "../",
+    "severity_base": "high",
+    "llm_triage": {
+      "severity": "high",
+      "rationale": "El evento activa la regla TRAV-001 con la evidencia '../'. Se incluye además una cita inventada para comprobar que el verificador no confía ciegamente en el modelo.",
+      "claims": [
+        {
+          "id": "nginx-000018:TRAV-001:claim-1",
+          "event_id": "nginx-000018",
+          "quote": "../",
+          "verified": true,
+          "reason": "Cita verificada literalmente en el evento"
+        },
+        {
+          "id": "nginx-000018:TRAV-001:claim-2",
+          "event_id": "nginx-000018",
+          "quote": "DROP TABLE users; -- evidencia inventada por el modelo",
+          "verified": false,
+          "reason": "Cita no encontrada en el evento"
+        }
+      ]
+    },
+    "decision": "escalated"
+  },
+  {
+    "id": "nginx-000019:SCAN-001",
+    "event_id": "nginx-000019",
+    "rule_id": "SCAN-001",
+    "matcher": "aho_corasick",
+    "evidence": "sqlmap",
+    "severity_base": "medium",
+    "llm_triage": {
+      "severity": "medium",
+      "rationale": "El evento activa la regla SCAN-001 con la evidencia 'sqlmap'. Se incluye además una cita inventada para comprobar que el verificador no confía ciegamente en el modelo.",
+      "claims": [
+        {
+          "id": "nginx-000019:SCAN-001:claim-1",
+          "event_id": "nginx-000019",
+          "quote": "sqlmap",
+          "verified": true,
+          "reason": "Cita verificada literalmente en el evento"
+        },
+        {
+          "id": "nginx-000019:SCAN-001:claim-2",
+          "event_id": "nginx-000019",
+          "quote": "DROP TABLE users; -- evidencia inventada por el modelo",
+          "verified": false,
+          "reason": "Cita no encontrada en el evento"
+        }
+      ]
+    },
+    "decision": "pending"
+  },
+  {
+    "id": "nginx-000020:BRUTE-002",
+    "event_id": "nginx-000020",
+    "rule_id": "BRUTE-002",
+    "matcher": "aho_corasick",
+    "evidence": "username=admin",
+    "severity_base": "high",
+    "llm_triage": {
+      "severity": "high",
+      "rationale": "El evento activa la regla BRUTE-002 con la evidencia 'username=admin'. Se incluye además una cita inventada para comprobar que el verificador no confía ciegamente en el modelo.",
+      "claims": [
+        {
+          "id": "nginx-000020:BRUTE-002:claim-1",
+          "event_id": "nginx-000020",
+          "quote": "username=admin",
+          "verified": true,
+          "reason": "Cita verificada literalmente en el evento"
+        },
+        {
+          "id": "nginx-000020:BRUTE-002:claim-2",
+          "event_id": "nginx-000020",
+          "quote": "DROP TABLE users; -- evidencia inventada por el modelo",
+          "verified": false,
+          "reason": "Cita no encontrada en el evento"
+        }
+      ]
+    },
+    "decision": "escalated"
+  }
+]

@@ -1,46 +1,223 @@
+import { Link } from "react-router-dom";
+import {
+  AlarmClock,
+  CheckCircle2,
+  FileSearch,
+  ShieldAlert,
+  ShieldX,
+} from "lucide-react";
+
+import { useFindings, useMetrics } from "@/api/queries";
+import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
+import { MetricCard } from "@/components/MetricCard";
+import { ScanUpload } from "@/components/ScanUpload";
+import { SeverityChart } from "@/components/SeverityChart";
+import {
+  ClaimCountBadge,
+  DecisionBadge,
+  SeverityBadge,
+} from "@/components/status-badges";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { formatDate, formatRatio } from "@/lib/format";
+
 export function DashboardPage() {
+  const metrics = useMetrics();
+  const findings = useFindings();
+
+  if (metrics.isPending) {
+    return <LoadingState label="Cargando métricas del motor…" />;
+  }
+
+  if (metrics.isError) {
+    return <ErrorState message={metrics.error.message} />;
+  }
+
+  const data = metrics.data;
+  const totalClaims = data.claims_verified + data.claims_rejected;
+  const recent = findings.data?.slice(0, 6) ?? [];
+
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16">
-        <div className="mb-8 inline-flex w-fit items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-medium uppercase tracking-wider text-amber-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-          En desarrollo · Fase 1
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
+            Threat Triage · Fase 4
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+            Panel de control
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+            Detección determinista, propuestas del LLM y verificación literal de
+            cada cita. Lo que no está en el log no cuenta como evidencia.
+          </p>
         </div>
+        <ScanUpload />
+      </header>
 
-        <p className="mb-3 text-sm font-medium uppercase tracking-[0.25em] text-cyan-400">
-          Threat Triage
-        </p>
-        <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
-          El LLM propone.
-          <br />
-          <span className="text-slate-400">El verificador decide.</span>
-        </h1>
-        <p className="mt-6 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
-          Motor de triaje de amenazas con detección determinista, búsqueda de
-          patrones KMP y Rabin-Karp, y un flujo de IA auditable donde cada cita
-          debe existir literalmente en el log.
-        </p>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Eventos ingeridos"
+          value={data.total_events}
+          hint="Líneas nginx normalizadas"
+          icon={FileSearch}
+          accent="cyan"
+        />
+        <MetricCard
+          label="Hallazgos"
+          value={data.total_findings}
+          hint="Coincidencias de reglas"
+          icon={ShieldAlert}
+          accent="amber"
+        />
+        <MetricCard
+          label="Claims verificados"
+          value={data.claims_verified}
+          hint="Citas literales comprobadas"
+          icon={CheckCircle2}
+          accent="emerald"
+        />
+        <MetricCard
+          label="Claims rechazados"
+          value={data.claims_rejected}
+          hint="Citas inventadas o inválidas"
+          icon={ShieldX}
+          accent="red"
+        />
+      </section>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-3">
-          {[
-            ["Detección", "Reglas YAML sobre eventos normalizados."],
-            ["Triaje", "Propuestas estructuradas del proveedor LLM."],
-            ["Auditoría", "Verificación literal y decisión reproducible."],
-          ].map(([title, description]) => (
-            <div
-              key={title}
-              className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
-            >
-              <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{description}</p>
+      <section className="grid gap-6 xl:grid-cols-2">
+        <SeverityChart bySeverity={data.by_severity} />
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <AlarmClock className="h-4 w-4 text-cyan-400" />
+              <CardTitle>Integridad de la evidencia</CardTitle>
             </div>
-          ))}
-        </div>
+            <CardDescription>
+              Proporción de claims que superaron la verificación determinista.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div>
+              <div className="flex items-end justify-between">
+                <span className="text-3xl font-semibold text-slate-50">
+                  {formatRatio(data.claims_verified, totalClaims)}
+                </span>
+                <span className="text-xs text-slate-400">
+                  {data.claims_verified} de {totalClaims} claims
+                </span>
+              </div>
+              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="bg-emerald-500"
+                  style={{
+                    width: `${totalClaims === 0 ? 0 : (data.claims_verified / totalClaims) * 100}%`,
+                  }}
+                />
+                <div
+                  className="bg-red-500"
+                  style={{
+                    width: `${totalClaims === 0 ? 0 : (data.claims_rejected / totalClaims) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
 
-        <p className="mt-12 text-xs text-slate-500">
-          Placeholder de interfaz. El dashboard real se implementará en la Fase 4.
-        </p>
-      </div>
-    </main>
+            <div className="grid grid-cols-3 gap-3 border-t border-slate-800 pt-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                  Escalados
+                </p>
+                <p className="mt-1 text-lg font-semibold text-red-300">
+                  {data.by_decision.escalated ?? 0}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                  Pendientes
+                </p>
+                <p className="mt-1 text-lg font-semibold text-amber-300">
+                  {data.by_decision.pending ?? 0}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                  Falsos positivos
+                </p>
+                <p className="mt-1 text-lg font-semibold text-emerald-300">
+                  {data.by_decision.false_positive ?? 0}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <div>
+            <CardTitle>Hallazgos recientes</CardTitle>
+            <CardDescription>
+              Los primeros hallazgos del lote cargado por el motor.
+            </CardDescription>
+          </div>
+          <Link
+            to="/findings"
+            className="text-xs font-medium text-cyan-300 hover:text-cyan-200"
+          >
+            Ver todos →
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {findings.isPending ? (
+            <LoadingState label="Cargando hallazgos…" />
+          ) : findings.isError ? (
+            <ErrorState message={findings.error.message} />
+          ) : recent.length === 0 ? (
+            <EmptyState
+              title="Todavía no hay hallazgos"
+              description="Ejecuta `scan` o sube un log nginx desde el botón Analizar log para poblar el dashboard."
+            />
+          ) : (
+            <div className="divide-y divide-slate-800/80">
+              {recent.map((finding) => (
+                <Link
+                  key={finding.id}
+                  to={`/findings/${encodeURIComponent(finding.id)}`}
+                  className="flex flex-col gap-2 py-3 transition-colors hover:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-200">
+                      {finding.rule_name}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-slate-500">
+                      {finding.id} · {finding.event_ip} · {finding.event_path}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ClaimCountBadge
+                      verified={finding.claims_verified}
+                      rejected={finding.claims_rejected}
+                    />
+                    <SeverityBadge severity={finding.severity_base} />
+                    <DecisionBadge decision={finding.decision} />
+                    <span className="hidden text-[11px] text-slate-500 sm:inline">
+                      {formatDate(finding.event_timestamp)}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
