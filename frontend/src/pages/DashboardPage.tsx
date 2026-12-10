@@ -52,13 +52,13 @@ export function DashboardPage() {
   const pageHeader = (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
+        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-600 dark:text-cyan-400">
           Threat Triage
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Panel de control
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
           Detección determinista, propuestas del LLM y verificación literal de
           cada cita. Lo que no está en el log no cuenta como evidencia.
         </p>
@@ -77,7 +77,7 @@ export function DashboardPage() {
           <ScanUpload />
         </div>
         {clearData.error ? (
-          <p className="max-w-sm text-right text-[11px] leading-4 text-red-300">
+          <p className="max-w-sm text-right text-xs leading-4 text-red-600 dark:text-red-300">
             {clearData.error instanceof Error
               ? clearData.error.message
               : "No se pudieron limpiar los datos."}
@@ -144,7 +144,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <AlarmClock className="h-4 w-4 text-cyan-400" />
+              <AlarmClock className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
               <CardTitle>Integridad de la evidencia</CardTitle>
             </div>
             <CardDescription>
@@ -154,14 +154,14 @@ export function DashboardPage() {
           <CardContent className="space-y-5">
             <div>
               <div className="flex items-end justify-between">
-                <span className="text-3xl font-semibold text-slate-50">
+                <span className="text-3xl font-semibold text-foreground">
                   {formatRatio(data.claims_verified, totalClaims)}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-sm text-muted-foreground">
                   {data.claims_verified} de {totalClaims} claims
                 </span>
               </div>
-              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-800">
+              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className="bg-emerald-500"
                   style={{
@@ -177,28 +177,28 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 border-t border-slate-800 pt-4">
+            <div className="grid grid-cols-3 gap-3 border-t border-border pt-4">
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Escalados
                 </p>
-                <p className="mt-1 text-lg font-semibold text-red-300">
+                <p className="mt-1 text-lg font-semibold text-red-600 dark:text-red-300">
                   {data.by_decision.escalated ?? 0}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Pendientes
                 </p>
-                <p className="mt-1 text-lg font-semibold text-amber-300">
+                <p className="mt-1 text-lg font-semibold text-amber-600 dark:text-amber-300">
                   {data.by_decision.pending ?? 0}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Falsos positivos
                 </p>
-                <p className="mt-1 text-lg font-semibold text-emerald-300">
+                <p className="mt-1 text-lg font-semibold text-emerald-600 dark:text-emerald-300">
                   {data.by_decision.false_positive ?? 0}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function DashboardPage() {
           </div>
           <Link
             to="/findings"
-            className="text-xs font-medium text-cyan-300 hover:text-cyan-200"
+            className="text-xs font-medium text-cyan-700 hover:text-cyan-600 dark:text-cyan-300 dark:hover:text-cyan-200"
           >
             Ver todos →
           </Link>
@@ -233,18 +233,18 @@ export function DashboardPage() {
               description="Ejecuta `scan` o sube un log nginx desde el botón Analizar log para poblar el dashboard."
             />
           ) : (
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-border/80">
               {recent.map((finding) => (
                 <Link
                   key={finding.id}
                   to={`/findings/${encodeURIComponent(finding.id)}`}
-                  className="flex flex-col gap-2 py-3 transition-colors hover:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                  className="flex flex-col gap-2 py-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between sm:px-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-200">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {finding.rule_name}
                     </p>
-                    <p className="truncate font-mono text-[11px] text-slate-500">
+                    <p className="truncate font-mono text-xs text-muted-foreground">
                       {finding.id} · {finding.event_ip} · {finding.event_path}
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export function DashboardPage() {
                     />
                     <SeverityBadge severity={finding.severity_base} />
                     <DecisionBadge decision={finding.decision} />
-                    <span className="hidden text-[11px] text-slate-500 sm:inline">
+                    <span className="hidden text-xs text-muted-foreground sm:inline">
                       {formatDate(finding.event_timestamp)}
                     </span>
                   </div>

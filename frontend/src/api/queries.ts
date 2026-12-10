@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   clearData,
@@ -29,6 +34,7 @@ export function useFindings(filters?: { severity?: string }) {
   return useQuery({
     queryKey: queryKeys.findingsList(filters?.severity),
     queryFn: () => fetchFindings(filters),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -38,6 +44,7 @@ export function useFinding(findingId: string | undefined) {
     queryKey: queryKeys.findingDetail(findingId ?? ""),
     queryFn: () => fetchFinding(findingId as string),
     enabled: Boolean(findingId),
+    placeholderData: keepPreviousData,
   });
 }
 

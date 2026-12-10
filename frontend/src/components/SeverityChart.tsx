@@ -28,7 +28,7 @@ export function SeverityChart({
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-cyan-400" />
+          <BarChart3 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
           <CardTitle>Distribución por severidad</CardTitle>
         </div>
         <CardDescription>
@@ -38,15 +38,15 @@ export function SeverityChart({
       <CardContent className="space-y-4">
         {values.map(({ severity, count }) => (
           <div key={severity} className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-foreground/90">
                 {severityMeta[severity].label}
               </span>
-              <span className="tabular-nums text-slate-400">
+              <span className="tabular-nums text-muted-foreground">
                 {count} {total > 0 ? `(${Math.round((count / total) * 100)}%)` : ""}
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
                 className={cn(
                   "h-full rounded-full transition-all",
@@ -57,9 +57,9 @@ export function SeverityChart({
             </div>
           </div>
         ))}
-        <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-xs text-slate-500">
+        <div className="flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
           <span>Total clasificado</span>
-          <span className="font-semibold text-slate-300">{total}</span>
+          <span className="font-semibold text-foreground">{total}</span>
         </div>
       </CardContent>
     </Card>

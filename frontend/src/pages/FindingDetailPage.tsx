@@ -41,10 +41,10 @@ function MetaItem({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 px-2.5 py-1.5">
+    <div className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5">
       <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className="truncate font-mono text-[11px] text-slate-200">{value}</span>
+      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="truncate font-mono text-xs text-foreground">{value}</span>
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function FindingDetailPage() {
   const findingQuery = useFinding(findingId);
   const retryTriage = useRetryTriage(findingId ?? "");
 
-  if (findingQuery.isPending) {
+  if (findingQuery.isPending && !findingQuery.data) {
     return <DetailSkeleton />;
   }
 
@@ -93,7 +93,7 @@ export function FindingDetailPage() {
         </Link>
       </Button>
 
-      <Card className="border-slate-800 bg-gradient-to-br from-slate-900/80 to-slate-950">
+      <Card className="border-border bg-gradient-to-br from-card to-card dark:from-slate-800 dark:to-slate-900">
         <CardHeader className="space-y-3 pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={finding.severity_base} />
@@ -118,10 +118,10 @@ export function FindingDetailPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/[0.06] px-4 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-600 dark:text-cyan-300">
               Evidencia determinista
             </p>
-            <code className="mt-1 block break-all font-mono text-sm text-cyan-100">
+            <code className="mt-1 block break-all font-mono text-sm text-cyan-900 dark:text-cyan-100">
               {finding.evidence}
             </code>
           </div>
@@ -141,10 +141,10 @@ export function FindingDetailPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-300">
+              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-muted/40 p-4 font-mono text-xs leading-6 text-foreground">
                 {finding.event.raw}
               </pre>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 La verificación contrasta cada cita contra esta línea y contra la ruta del evento.
               </p>
             </CardContent>
@@ -153,7 +153,7 @@ export function FindingDetailPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                <ShieldAlert className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
                 <CardTitle>Detección determinista</CardTitle>
               </div>
               <CardDescription>
@@ -162,35 +162,35 @@ export function FindingDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <dl className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Regla</dt>
+                <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Regla</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">
                     {finding.rule?.name ?? finding.rule_name}
                   </dd>
-                  <dd className="font-mono text-[11px] text-muted-foreground">{finding.rule_id}</dd>
+                  <dd className="font-mono text-xs text-muted-foreground">{finding.rule_id}</dd>
                 </div>
-                <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
                     Severidad base
                   </dt>
                   <dd className="mt-1">
                     <SeverityBadge severity={finding.severity_base} />
                   </dd>
-                  <dd className="mt-1 text-[11px] text-muted-foreground">
+                  <dd className="mt-1 text-xs text-muted-foreground">
                     Propuesta LLM:{" "}
                     {finding.severity_llm
                       ? severityMeta[finding.severity_llm].label
                       : "sin triaje"}
                   </dd>
                 </div>
-                <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
                     Algoritmo
                   </dt>
                   <dd className="mt-1 font-mono text-sm text-foreground">{finding.matcher}</dd>
                 </div>
-                <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
                     Ruta observada
                   </dt>
                   <dd className="mt-1 break-all font-mono text-xs text-foreground">
@@ -208,7 +208,7 @@ export function FindingDetailPage() {
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-amber-600 dark:text-amber-300" aria-hidden="true" />
                   <CardTitle>Triaje del LLM</CardTitle>
                 </div>
                 {finding.llm_triage ? (
@@ -225,8 +225,8 @@ export function FindingDetailPage() {
             <CardContent>
               {finding.llm_triage ? (
                 <div className="space-y-3">
-                  <p className="text-sm leading-6 text-slate-300">{finding.llm_triage.rationale}</p>
-                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <p className="text-sm leading-6 text-foreground/90">{finding.llm_triage.rationale}</p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
                     {finding.llm_triage.claims.length} claims emitidos · {verified} verificados ·{" "}
                     {rejected} rechazados
@@ -253,7 +253,7 @@ export function FindingDetailPage() {
                     {retryTriage.isPending ? "Analizando..." : "Reintentar Triaje con IA"}
                   </Button>
                   {retryTriage.isError ? (
-                    <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                    <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-200">
                       {retryTriage.error.message}
                     </p>
                   ) : null}
@@ -288,7 +288,7 @@ export function FindingDetailPage() {
                   <ClaimCard key={claim.id} claim={claim} index={index} />
                 ))
               )}
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 Un claim rechazado no puede sostener una escalada. El motivo indica si la cita no
                 aparece en el evento o si referencia un evento distinto.
               </p>

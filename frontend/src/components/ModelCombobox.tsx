@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const triggerClassName =
-  "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-slate-700 bg-slate-950/70 px-3 text-left text-sm outline-none transition-colors focus-visible:border-cyan-400/70 focus-visible:ring-2 focus-visible:ring-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-cyan-500/70 focus-visible:ring-2 focus-visible:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/60";
 
 interface ModelComboboxProps {
   value: string;
@@ -81,31 +81,31 @@ export function ModelCombobox({
           <span
             className={cn(
               "truncate font-mono text-xs",
-              value ? "text-slate-100" : "text-slate-600",
+              value ? "text-foreground" : "text-muted-foreground",
             )}
           >
             {value || placeholder}
           </span>
           {isLoading ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-400" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-600 dark:text-cyan-400" />
           ) : (
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-500" />
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-xl"
+        className="w-[var(--radix-popover-trigger-width)] border-border bg-popover p-0 text-popover-foreground shadow-xl"
       >
-        <Command className="bg-slate-900 text-slate-100 [&_[cmdk-input-wrapper]]:border-slate-700">
+        <Command className="bg-popover text-popover-foreground [&_[cmdk-input-wrapper]]:border-border">
           <CommandInput
             value={query}
             onValueChange={setQuery}
             placeholder="Buscar modelo o escribir un ID…"
-            className="text-slate-100 placeholder:text-slate-500"
+            className="text-foreground placeholder:text-muted-foreground"
           />
           <CommandList className="max-h-72">
-            <CommandEmpty className="px-3 py-6 text-center text-xs text-slate-500">
+            <CommandEmpty className="px-3 py-6 text-center text-xs text-muted-foreground">
               {isLoading
                 ? "Cargando catálogo de modelos…"
                 : "Sin coincidencias. Escribe un ID y presiona Enter."}
@@ -113,7 +113,7 @@ export function ModelCombobox({
 
             <CommandGroup
               heading={`Modelos gratuitos (${options.length})`}
-              className="[&_[cmdk-group-heading]]:text-slate-500"
+              className="[&_[cmdk-group-heading]]:text-muted-foreground"
             >
               {options.map((option) => (
                 <CommandItem
@@ -121,19 +121,19 @@ export function ModelCombobox({
                   value={option.id}
                   keywords={[option.name]}
                   onSelect={() => selectModel(option.id)}
-                  className="data-[selected=true]:bg-slate-800 data-[selected=true]:text-slate-100"
+                  className="data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
                 >
                   <Check
                     className={cn(
-                      "h-4 w-4 shrink-0 text-cyan-400",
+                      "h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400",
                       value === option.id ? "opacity-100" : "opacity-0",
                     )}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-slate-200">
+                    <span className="block truncate text-xs text-foreground">
                       {option.name}
                     </span>
-                    <span className="block truncate font-mono text-[10px] text-slate-500">
+                    <span className="block truncate font-mono text-[11px] text-muted-foreground">
                       {option.id}
                     </span>
                   </span>
@@ -145,18 +145,20 @@ export function ModelCombobox({
               <CommandGroup
                 forceMount
                 heading="ID personalizado"
-                className="[&_[cmdk-group-heading]]:text-slate-500"
+                className="[&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 <CommandItem
                   forceMount
                   value="__custom_model_id__"
                   onSelect={() => selectModel(trimmedQuery)}
-                  className="data-[selected=true]:bg-slate-800 data-[selected=true]:text-slate-100"
+                  className="data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
                 >
-                  <Plus className="h-4 w-4 text-cyan-400" />
+                  <Plus className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
                   <span className="truncate">
                     Usar{" "}
-                    <span className="font-mono text-cyan-300">{trimmedQuery}</span>
+                    <span className="font-mono text-cyan-700 dark:text-cyan-300">
+                      {trimmedQuery}
+                    </span>
                   </span>
                 </CommandItem>
               </CommandGroup>

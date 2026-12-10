@@ -30,22 +30,24 @@ export function ClaimCard({ claim, index }: ClaimCardProps) {
             )}
             {claim.verified ? "Verificado" : "Rechazado"}
           </Badge>
-          <span className="text-[11px] font-medium text-muted-foreground">Claim {index + 1}</span>
+          <span className="text-xs font-medium text-muted-foreground">Claim {index + 1}</span>
         </div>
-        <span className="max-w-[55%] truncate font-mono text-[10px] text-muted-foreground">
+        <span className="max-w-[55%] truncate font-mono text-[11px] text-muted-foreground">
           {claim.id}
         </span>
       </header>
 
-      <blockquote className="mt-3 flex gap-2 rounded-md border border-border/70 bg-slate-950/60 p-3">
-        <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-        <code className="break-all font-mono text-xs leading-5 text-slate-200">{claim.quote}</code>
+      <blockquote className="mt-3 flex gap-2 rounded-md border border-border/70 bg-muted/40 p-3">
+        <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <code className="break-all font-mono text-xs leading-5 text-foreground">{claim.quote}</code>
       </blockquote>
 
       <p
         className={cn(
-          "mt-2.5 flex items-start gap-1.5 text-[11px] leading-5",
-          claim.verified ? "text-emerald-300/90" : "text-red-300/90",
+          "mt-2.5 flex items-start gap-1.5 text-xs leading-5",
+          claim.verified
+            ? "text-emerald-700 dark:text-emerald-300/90"
+            : "text-red-700 dark:text-red-300/90",
         )}
       >
         {claim.verified ? (

@@ -7,7 +7,24 @@
       name="description"
       content="Threat Triage: motor de triaje de amenazas verificable con LLM auditable."
     />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Threat Triage</title>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("threat-triage-theme");
+          if (theme !== "light" && theme !== "dark") {
+            theme = "dark";
+          }
+          var root = document.documentElement;
+          root.classList.toggle("dark", theme === "dark");
+          root.classList.toggle("light", theme === "light");
+          root.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

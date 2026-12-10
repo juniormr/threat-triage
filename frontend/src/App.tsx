@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 
 import { EmptyState } from "@/components/common/EmptyState";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import { Button } from "@/components/ui/button";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { FindingDetailPage } from "@/pages/FindingDetailPage";
@@ -27,6 +28,7 @@ function NotFoundPage() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
