@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   configSchema,
   configUpdateSchema,
+  dataResetSchema,
   decisionRequestSchema,
   findingDetailSchema,
   findingSummarySchema,
@@ -31,6 +32,17 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+/** Error de plazo agotado en el navegador; nunca deja la UI esperando. */
+export class RequestTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TimeoutError";
+  }
+}
+
+/** Límite duro para el escaneo: cubre los timeouts internos del backend. */
+const SCAN_TIMEOUT_MS = 25_000;
 
 async function apiRequest<T>(
   path: string,
@@ -130,12 +142,33 @@ export function updateConfig(payload: ConfigUpdate) {
   });
 }
 
-export function uploadScan(file: File) {
+/** Elimina eventos y hallazgos en memoria para reiniciar el dashboard. */
+export function clearData() {
+  return apiRequest("/data", dataResetSchema, { method: "DELETE" });
+}
+
+export async function uploadScan(file: File) {
   const form = new FormData();
   form.append("file", file);
   form.append("matcher", "aho_corasick");
-  return apiRequest("/scan", scanSummarySchema, {
-    method: "POST",
-    body: form,
-  });
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), SCAN_TIMEOUT_MS);
+
+  try {
+    return await apiRequest("/scan", scanSummarySchema, {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new RequestTimeoutError(
+        "El análisis excedió el tiempo límite. Revisa tu conexión o la disponibilidad del modelo.",
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }

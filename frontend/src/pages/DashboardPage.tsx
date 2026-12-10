@@ -5,9 +5,10 @@ import {
   FileSearch,
   ShieldAlert,
   ShieldX,
+  Trash2,
 } from "lucide-react";
 
-import { useFindings, useMetrics } from "@/api/queries";
+import { useClearData, useFindings, useMetrics } from "@/api/queries";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
 import { MetricCard } from "@/components/MetricCard";
 import { ScanUpload } from "@/components/ScanUpload";
@@ -17,6 +18,7 @@ import {
   DecisionBadge,
   SeverityBadge,
 } from "@/components/status-badges";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -29,6 +31,7 @@ import { formatDate, formatRatio } from "@/lib/format";
 export function DashboardPage() {
   const metrics = useMetrics();
   const findings = useFindings();
+  const clearData = useClearData();
 
   if (metrics.isPending) {
     return <LoadingState label="Cargando métricas del motor…" />;
@@ -57,7 +60,27 @@ export function DashboardPage() {
             cada cita. Lo que no está en el log no cuenta como evidencia.
           </p>
         </div>
-        <ScanUpload />
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => clearData.mutate()}
+              disabled={clearData.isPending}
+            >
+              <Trash2 className="h-4 w-4" />
+              {clearData.isPending ? "Limpiando…" : "Limpiar datos"}
+            </Button>
+            <ScanUpload />
+          </div>
+          {clearData.error ? (
+            <p className="max-w-sm text-right text-[11px] leading-4 text-red-300">
+              {clearData.error instanceof Error
+                ? clearData.error.message
+                : "No se pudieron limpiar los datos."}
+            </p>
+          ) : null}
+        </div>
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

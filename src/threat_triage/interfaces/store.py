@@ -8,7 +8,6 @@ por el adaptador SQLite no debe cambiar el contrato de la API.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import threading
@@ -16,13 +15,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
-from pydantic import ValidationError
-
-from threat_triage.adapters.parsers.nginx import NginxParser
 from threat_triage.adapters.rules import RuleCatalogError, load_rules
-from threat_triage.application.ingest import IngestService
 from threat_triage.domain.models import Decision, Event, Finding, Rule, Severity
 
 logger = logging.getLogger(__name__)
@@ -78,32 +72,18 @@ class FindingStore:
 
     @classmethod
     def from_defaults(cls) -> FindingStore:
-        """Carga reglas, eventos, reporte y triaje desde las rutas por defecto.
+        """Carga únicamente el catálogo de reglas y arranca sin datos.
 
-        Las rutas pueden sobrescribirse con ``THREAT_TRIAGE_RULES_PATH``,
-        ``THREAT_TRIAGE_LOG_PATH``, ``THREAT_TRIAGE_REPORT_PATH`` y
-        ``THREAT_TRIAGE_TRIAGE_PATH``.
+        El dashboard debe iniciar vacío: los eventos y hallazgos se cargan
+        exclusivamente a través de ``POST /api/scan``. Los antiguos
+        ``report.json`` y ``triage.json`` ya no se leen al arrancar el servidor.
         """
 
         root = _PROJECT_ROOT
         rules = _load_rules(
             _env_path("THREAT_TRIAGE_RULES_PATH", root / "rules" / "signatures.yaml")
         )
-        events = _load_events(
-            _env_path("THREAT_TRIAGE_LOG_PATH", root / "data" / "synthetic" / "access.log")
-        )
-        report = _load_findings(
-            _env_path("THREAT_TRIAGE_REPORT_PATH", root / "report.json")
-        )
-        triage = _load_findings(
-            _env_path("THREAT_TRIAGE_TRIAGE_PATH", root / "triage.json")
-        )
-
-        merged: dict[str, Finding] = {finding.id: finding for finding in report}
-        for finding in triage:
-            merged[finding.id] = finding
-
-        return cls.from_parts(rules, events, list(merged.values()))
+        return cls(rules)
 
     @classmethod
     def from_parts(
@@ -186,6 +166,20 @@ class FindingStore:
                     self._records.pop(finding_id, None)
 
             self._add(events, findings)
+
+    def clear(self) -> tuple[int, int]:
+        """Elimina eventos y hallazgos en memoria y conserva las reglas.
+
+        Returns:
+            Tupla ``(eventos_eliminados, hallazgos_eliminados)``.
+        """
+
+        with self._lock:
+            cleared_events = len(self._events)
+            cleared_findings = len(self._records)
+            self._events.clear()
+            self._records.clear()
+            return cleared_events, cleared_findings
 
     def metrics(self) -> Metrics:
         """Calcula el resumen global de eventos, hallazgos y claims."""
@@ -275,51 +269,6 @@ def _load_rules(path: Path) -> list[Rule]:
     except RuleCatalogError as exc:
         logger.warning("No se pudo cargar el catálogo de reglas %s: %s", path, exc)
         return []
-
-
-def _load_events(path: Path) -> list[Event]:
-    try:
-        return IngestService(NginxParser()).read_logs(path)
-    except OSError as exc:
-        logger.warning("No se pudo cargar el log %s: %s", path, exc)
-        return []
-
-
-def _load_findings(path: Path) -> list[Finding]:
-    data = _read_json(path)
-    if data is None:
-        return []
-
-    if isinstance(data, dict):
-        data = data.get("findings")
-
-    if not isinstance(data, list):
-        logger.warning("El reporte %s no contiene una lista de hallazgos", path)
-        return []
-
-    findings: list[Finding] = []
-    for item in data:
-        try:
-            findings.append(Finding.model_validate(item))
-        except ValidationError as exc:
-            logger.warning("Hallazgo inválido en %s: %s", path, exc)
-    return findings
-
-
-def _read_json(path: Path) -> Any:
-    try:
-        contents = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return None
-    except OSError as exc:
-        logger.warning("No se pudo leer %s: %s", path, exc)
-        return None
-
-    try:
-        return json.loads(contents)
-    except json.JSONDecodeError as exc:
-        logger.warning("JSON inválido en %s: %s", path, exc)
-        return None
 
 
 def _synthetic_event(finding: Finding) -> Event:

@@ -144,3 +144,10 @@ export const scanSummarySchema = z.object({
   warning: z.string().nullable().optional(),
 });
 export type ScanSummary = z.infer<typeof scanSummarySchema>;
+
+/** Conteos eliminados por el reset manual del estado en memoria. */
+export const dataResetSchema = z.object({
+  cleared_events: z.number(),
+  cleared_findings: z.number(),
+});
+export type DataReset = z.infer<typeof dataResetSchema>;

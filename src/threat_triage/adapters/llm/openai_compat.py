@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import httpx
 from openai import APIConnectionError, APITimeoutError, OpenAI, OpenAIError
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import ValidationError
@@ -45,6 +46,21 @@ Formato exacto de respuesta:
 """
 
 
+def _normalize_timeout(timeout: httpx.Timeout) -> Any:
+    """Adapta ``httpx.Timeout`` a la clase que espera el SDK instalado.
+
+    Algunas versiones del SDK de OpenAI usan internamente otro cliente HTTP y
+    rechazan una instancia ajena. En ese caso se reutiliza la clase ``Timeout``
+    exportada por el propio SDK, conservando los mismos valores.
+    """
+
+    try:
+        from openai import Timeout as OpenAITimeout
+    except ImportError:  # pragma: no cover - SDK antiguos basados en httpx
+        return timeout
+    return OpenAITimeout(**timeout.as_dict())
+
+
 class OpenAICompatProvider(LLMProvider):
     """Cliente de triaje contra un endpoint compatible con OpenAI.
 
@@ -68,11 +84,11 @@ class OpenAICompatProvider(LLMProvider):
         self.api_key = api_key
         self.model = model
         # Un proveedor lento nunca debe colgar el proceso indefinidamente:
-        # cada llamada se corta a los 20 s y se reintenta una única vez.
+        # 15 s de lectura y solo 5 s para establecer la conexión.
         self._client = OpenAI(
             base_url=base_url,
             api_key=api_key,
-            timeout=20.0,
+            timeout=_normalize_timeout(httpx.Timeout(15.0, connect=5.0)),
             max_retries=1,
         )
 
@@ -106,7 +122,7 @@ class OpenAICompatProvider(LLMProvider):
         except APITimeoutError as exc:
             # Debe ir antes que APIConnectionError: APITimeoutError hereda de ella.
             raise LLMProviderError(
-                "El proveedor LLM excedió el tiempo de espera de 20 segundos. "
+                "El proveedor LLM excedió el tiempo de espera de 15 segundos. "
                 "Revisa la disponibilidad del servicio o intenta de nuevo más tarde."
             ) from exc
         except APIConnectionError as exc:

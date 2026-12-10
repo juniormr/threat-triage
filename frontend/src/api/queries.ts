@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  clearData,
   fetchConfig,
   fetchFinding,
   fetchFindings,
@@ -59,6 +60,20 @@ export function useScan() {
   return useMutation({
     mutationFn: (file: File) => uploadScan(file),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+    },
+  });
+}
+
+/** Reinicia el estado en memoria del backend y refresca el dashboard. */
+export function useClearData() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: clearData,
+    onSuccess: () => {
+      queryClient.setQueryData(queryKeys.findings, []);
       void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
       void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
     },

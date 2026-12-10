@@ -217,11 +217,19 @@ class ConfigUpdateRequest(BaseModel):
     llm_model: str | None = Field(default=None, max_length=200)
 
 
+class DataResetSummary(BaseModel):
+    """Conteos eliminados por un reset manual del estado en memoria."""
+
+    cleared_events: int
+    cleared_findings: int
+
+
 findings_router = APIRouter(prefix="/api/findings", tags=["findings"])
 rules_router = APIRouter(prefix="/api/rules", tags=["rules"])
 metrics_router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 scan_router = APIRouter(prefix="/api/scan", tags=["scan"])
 config_router = APIRouter(prefix="/api/config", tags=["config"])
+data_router = APIRouter(prefix="/api/data", tags=["data"])
 
 
 @app.get("/health", tags=["health"])
@@ -297,6 +305,19 @@ def get_public_config() -> PublicConfig:
     """Expone la configuración efectiva con la API Key enmascarada."""
 
     return PublicConfig.from_runtime(get_runtime_config().snapshot())
+
+
+@data_router.delete("", response_model=DataResetSummary)
+def reset_data(
+    store: Annotated[FindingStore, Depends(get_store)],
+) -> DataResetSummary:
+    """Elimina eventos y hallazgos en memoria para reiniciar el dashboard."""
+
+    cleared_events, cleared_findings = store.clear()
+    return DataResetSummary(
+        cleared_events=cleared_events,
+        cleared_findings=cleared_findings,
+    )
 
 
 @config_router.put("", response_model=PublicConfig)
@@ -424,3 +445,4 @@ app.include_router(rules_router)
 app.include_router(metrics_router)
 app.include_router(scan_router)
 app.include_router(config_router)
+app.include_router(data_router)

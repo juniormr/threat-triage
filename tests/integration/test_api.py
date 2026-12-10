@@ -367,3 +367,17 @@ def test_scan_keeps_deterministic_results_when_llm_fails(
 
     findings = client.get("/api/findings").json()
     assert any(item["id"].startswith("upload-access-") for item in findings)
+
+
+def test_clear_data_endpoint_empties_store(client: TestClient) -> None:
+    response = client.delete("/api/data")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"cleared_events": 1, "cleared_findings": 1}
+
+    metrics = client.get("/api/metrics/summary").json()
+    assert metrics["total_events"] == 0
+    assert metrics["total_findings"] == 0
+    assert metrics["claims_verified"] == 0
+    assert metrics["claims_rejected"] == 0
+    assert client.get("/api/findings").json() == []

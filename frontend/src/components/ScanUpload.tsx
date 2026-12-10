@@ -18,7 +18,7 @@ function describeScanError(error: unknown): string | null {
   }
   if (error instanceof Error) {
     if (error.name === "AbortError" || error.name === "TimeoutError") {
-      return "El escaneo tardó demasiado y se canceló. Intenta de nuevo.";
+      return "El análisis excedió el tiempo límite. Revisa tu conexión o la disponibilidad del modelo.";
     }
     return error.message;
   }

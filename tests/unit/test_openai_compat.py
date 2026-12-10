@@ -51,8 +51,10 @@ def _finding() -> Finding:
 
 def test_client_configures_strict_timeout_and_single_retry() -> None:
     provider = _provider()
+    timeout = provider._client.timeout
 
-    assert provider._client.timeout == 20.0
+    assert timeout.connect == 5.0
+    assert timeout.read == 15.0
     assert provider._client.max_retries == 1
 
 
