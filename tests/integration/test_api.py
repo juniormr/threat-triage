@@ -491,3 +491,10 @@ def test_models_endpoint_returns_empty_list_on_invalid_payload(
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_legacy_v1_models_redirects_to_api_models(client: TestClient) -> None:
+    response = client.get("/v1/models", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "/api/models"

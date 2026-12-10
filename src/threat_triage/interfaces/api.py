@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from threat_triage.adapters.llm.base import LLMProviderError
@@ -45,7 +46,8 @@ from threat_triage.interfaces.store import (
 )
 
 _MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-_OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+_OPENROUTER_MODELS_URL = f"{_OPENROUTER_BASE_URL}/models"
 _MODELS_TIMEOUT_SECONDS = 10.0
 
 app = FastAPI(
@@ -352,6 +354,17 @@ def update_public_config(request: ConfigUpdateRequest) -> PublicConfig:
         ),
     )
     return PublicConfig.from_runtime(snapshot)
+
+
+@app.get("/v1/models", include_in_schema=False)
+def legacy_models_redirect() -> RedirectResponse:
+    """Redirige clientes antiguos que aún llaman a ``/v1/models``.
+
+    El frontend usa ``/api/models``. Este alias evita un 404 mientras se
+    refresca un bundle en caché o un proceso uvicorn anterior.
+    """
+
+    return RedirectResponse(url="/api/models", status_code=307)
 
 
 @models_router.get("", response_model=list[LLMModelOption])

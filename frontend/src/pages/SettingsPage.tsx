@@ -49,6 +49,8 @@ const PRESET_OPTIONS: Array<{ value: Preset; label: string }> = [
 const inputClassName =
   "h-10 w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-600 focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50";
 
+const MODEL_DATALIST_ID = "openrouter-model-options";
+
 function presetFromConfig(config: Config): Preset {
   if (config.provider === "mock") {
     return "mock";
@@ -188,6 +190,12 @@ export function SettingsPage() {
                       </option>
                     ))}
                   </select>
+                  {isMock ? (
+                    <span className="block text-[11px] leading-4 text-cyan-300/80">
+                      Simula un LLM para probar el flujo sin gastar tokens ni
+                      requerir API Key.
+                    </span>
+                  ) : null}
                 </label>
 
                 <label className="space-y-2">
@@ -210,47 +218,39 @@ export function SettingsPage() {
                   <span className="text-xs font-medium text-slate-300">
                     Modelo
                   </span>
-                  {isOpenRouter &&
-                  !models.isError &&
-                  models.data &&
-                  models.data.length > 0 ? (
-                    <select
-                      className={inputClassName}
-                      value={model}
-                      onChange={(event) => setModel(event.target.value)}
-                      disabled={isMock}
-                    >
-                      {model &&
-                      !models.data.some((option) => option.id === model) ? (
-                        <option value={model}>{model} (actual)</option>
-                      ) : null}
-                      {models.data.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      className={inputClassName}
-                      type="text"
-                      value={model}
-                      onChange={(event) => setModel(event.target.value)}
-                      placeholder={isOpenRouter ? "vendor/modelo:free" : "gpt-4o-mini"}
-                      disabled={isMock || (isOpenRouter && models.isPending)}
-                      spellCheck={false}
-                      autoComplete="off"
-                    />
-                  )}
+                  <input
+                    className={inputClassName}
+                    type="text"
+                    value={model}
+                    onChange={(event) => setModel(event.target.value)}
+                    placeholder={
+                      isOpenRouter
+                        ? "vendor/modelo:free o ID personalizado"
+                        : "gpt-4o-mini"
+                    }
+                    disabled={isMock}
+                    spellCheck={false}
+                    autoComplete="off"
+                    list={isOpenRouter ? MODEL_DATALIST_ID : undefined}
+                  />
                   {isOpenRouter ? (
-                    <span className="block text-[11px] leading-4 text-slate-500">
-                      {models.isPending
-                        ? "Consultando los modelos gratuitos de OpenRouter…"
-                        : models.isError ||
-                            (models.data && models.data.length === 0)
-                          ? "No se pudo obtener el catálogo; escribe el identificador manualmente."
-                          : `${models.data?.length ?? 0} modelos gratuitos disponibles.`}
-                    </span>
+                    <>
+                      <datalist id={MODEL_DATALIST_ID}>
+                        {models.data?.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name}
+                          </option>
+                        ))}
+                      </datalist>
+                      <span className="block text-[11px] leading-4 text-slate-500">
+                        {models.isPending
+                          ? "Consultando los modelos gratuitos de OpenRouter… También puedes escribir un ID manualmente."
+                          : models.isError ||
+                              (models.data && models.data.length === 0)
+                            ? "No se pudo obtener el catálogo; escribe el identificador manualmente."
+                            : `${models.data?.length ?? 0} modelos gratuitos disponibles. Elige uno o pega un ID personalizado.`}
+                      </span>
+                    </>
                   ) : null}
                 </label>
 

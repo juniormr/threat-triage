@@ -95,7 +95,7 @@ export function AppLayout() {
           </main>
 
           <footer className="border-t border-slate-800/60 px-6 py-4 text-center text-[11px] text-slate-600">
-            Threat Triage · MVP Fase 4 · Detección determinista + triaje verificado
+            Threat Triage · Detección determinista + triaje verificado
           </footer>
         </div>
       </div>

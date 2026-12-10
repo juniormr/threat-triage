@@ -80,13 +80,14 @@ class OpenAICompatProvider(LLMProvider):
             model: Identificador del modelo a invocar.
         """
 
-        self.base_url = base_url
+        # Normalizar la barra final evita rutas como ``/v1//chat/completions``.
+        self.base_url = base_url.strip().rstrip("/")
         self.api_key = api_key
         self.model = model
         # Un proveedor lento nunca debe colgar el proceso indefinidamente:
         # 15 s de lectura y solo 5 s para establecer la conexión.
         self._client = OpenAI(
-            base_url=base_url,
+            base_url=self.base_url,
             api_key=api_key,
             timeout=_normalize_timeout(httpx.Timeout(15.0, connect=5.0)),
             max_retries=1,

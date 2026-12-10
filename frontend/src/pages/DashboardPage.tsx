@@ -50,7 +50,7 @@ export function DashboardPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
-            Threat Triage · Fase 4
+            Threat Triage
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
             Panel de control

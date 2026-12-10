@@ -20,9 +20,14 @@ import {
  * Centraliza la URL base, la validación de respuestas con Zod y el manejo de
  * errores. Las consultas concretas viven en `queries.ts`.
  */
-const API_BASE_URL = `${(
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
-).replace(/\/$/, "")}/api`;
+const API_ROOT = (
+  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+const API_BASE_URL = API_ROOT.endsWith("/api")
+  ? API_ROOT
+  : `${API_ROOT}/api`;
 
 export class ApiError extends Error {
   constructor(
