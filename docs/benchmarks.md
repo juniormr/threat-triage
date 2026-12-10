@@ -8,9 +8,10 @@ la biblioteca estándar. Los benchmarks deben respaldar las afirmaciones de
 complejidad del proyecto y detectar regresiones, no producir un número de
 marketing.
 
-La Fase 1 ya incluye los tres matchers y el script
-`benchmarks/bench_matchers.py`; las mediciones se publicarán cuando se ejecute
-la matriz completa en un entorno documentado.
+La Fase 1 incluye los tres matchers y el script
+`benchmarks/bench_matchers.py`. La tabla final de la sección
+[Resultados medidos](#resultados-medidos) se obtuvo ejecutando ese script tres
+veces sobre el entorno documentado y publicando la mediana de cada celda.
 
 ## Hipótesis
 
@@ -80,23 +81,83 @@ mismas coincidencias y reporta tiempos medios por búsqueda.
 | Tasa de colisiones | % | Solo Rabin-Karp; justifica la verificación. |
 | Escalado | pendiente | Ajuste empírico frente a `n` y `m`. |
 
-## Tabla de resultados (pendiente)
+## Resultados medidos
 
-| Workload | Implementación | n | m | Mediana (ms) | Throughput (MB/s) | Memoria (MB) | Correcto |
-|---|---|---:|---:|---:|---:|---:|---|
-| `single-short` | KMP | — | — | — | — | — | — |
-| `single-short` | Rabin-Karp | — | — | — | — | — | — |
-| `single-short` | Aho-Corasick | — | — | — | — | — | — |
-| `single-short` | `str.find` | — | — | — | — | — | — |
-| `multi-rule` | KMP | — | — | — | — | — | — |
-| `multi-rule` | Rabin-Karp | — | — | — | — | — | — |
-| `multi-rule` | Aho-Corasick | — | — | — | — | — | — |
-| `adversarial` | KMP | — | — | — | — | — | — |
-| `adversarial` | Rabin-Karp | — | — | — | — | — | — |
-| `adversarial` | Aho-Corasick | — | — | — | — | — | — |
+**Entorno de medición**
 
-La tabla se completará en la Fase 1. No se publicarán números estimados como si
-fueran mediciones.
+```text
+commit: 02c9f1c (antes del commit de la Fase 5)
+python: 3.12.0
+uv: no aplica (ejecución directa con .venv/Scripts/python.exe)
+CPU: Intel64 Family 6 Model 141 Stepping 1, GenuineIntel (12 CPUs lógicas)
+OS: Windows 11 10.0.26300
+comando: python benchmarks/bench_matchers.py
+semilla: 2026
+tamaño de entrada: 10^3, 10^4, 10^5 y 10^6 caracteres
+patrones: 1, 10 y 50
+repeticiones por búsqueda: 5 (10^3), 3 (10^4), 2 (10^5), 1 (10^6)
+rondas: 3 ejecuciones completas; la tabla muestra la mediana por celda
+```
+
+Todos los matchers devolvieron exactamente las mismas coincidencias en cada
+celda; el script aborta si KMP, Rabin-Karp y Aho-Corasick discrepan. Los tiempos
+son milisegundos por búsqueda (media de la celda en cada ronda, mediana entre
+rondas). El throughput se calcula como `n / tiempo` y se expresa en MB/s
+asumiendo 1 carácter = 1 byte, por lo que es una cota conservadora para texto
+ASCII.
+
+| Texto (n) | Patrones (m) | KMP (ms) | Rabin-Karp (ms) | Aho-Corasick (ms) | KMP (MB/s) | Rabin-Karp (MB/s) | Aho-Corasick (MB/s) | Correcto |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| 1 000 | 1 | 0.066 | 0.402 | 0.114 | 15.15 | 2.49 | 8.77 | ✅ |
+| 1 000 | 10 | 0.612 | 2.054 | 0.498 | 1.63 | 0.49 | 2.01 | ✅ |
+| 1 000 | 50 | 3.138 | 3.212 | 3.080 | 0.32 | 0.31 | 0.32 | ✅ |
+| 10 000 | 1 | 0.601 | 3.221 | 0.975 | 16.64 | 3.10 | 10.26 | ✅ |
+| 10 000 | 10 | 6.076 | 19.923 | 1.274 | 1.65 | 0.50 | 7.85 | ✅ |
+| 10 000 | 50 | 30.264 | 30.923 | 3.950 | 0.33 | 0.32 | 2.53 | ✅ |
+| 100 000 | 1 | 6.185 | 33.537 | 9.412 | 16.17 | 2.98 | 10.62 | ✅ |
+| 100 000 | 10 | 60.016 | 166.877 | 9.892 | 1.67 | 0.60 | 10.11 | ✅ |
+| 100 000 | 50 | 317.985 | 311.219 | 12.295 | 0.31 | 0.32 | 8.13 | ✅ |
+| 1 000 000 | 1 | 59.827 | 319.566 | 92.854 | 16.71 | 3.13 | 10.77 | ✅ |
+| 1 000 000 | 10 | 594.850 | 2 620.332 | 93.044 | 1.68 | 0.38 | 10.75 | ✅ |
+| 1 000 000 | 50 | 2 986.287 | 3 063.371 | 94.205 | 0.33 | 0.33 | 10.62 | ✅ |
+
+> El script actual no incluye una referencia `str.find`; no se publican números
+> de referencia que no hayan sido medidos con el mismo arnés. La comparación
+> cuantitativa se limita a las tres implementaciones del proyecto.
+
+## Análisis
+
+- **Un patrón (m = 1).** KMP es el más rápido en todas las escalas
+  (≈ 60 ms para 10^6 caracteres), seguido de Aho-Corasick (≈ 93 ms) y
+  Rabin-Karp (≈ 320 ms). Con un solo patrón, el autómata no amortiza su coste
+  de construcción y el rolling hash de Rabin-Karp paga un mayor coste constante
+  en Python.
+- **Muchos patrones (m = 50).** Aho-Corasick domina: ≈ 94 ms frente a ≈ 3 s de
+  KMP y Rabin-Karp para 10^6 caracteres. KMP y Rabin-Karp buscan cada patrón por
+  separado, así que su tiempo crece con `m`; Aho-Corasick escanea el texto una
+  sola vez y paga sobre todo el coste del autómata.
+- **Escalado con n.** Las tres implementaciones muestran un crecimiento
+  aproximadamente lineal al multiplicar el texto por 10. En KMP el throughput
+  ronda 15–17 MB/s con un patrón y cae a ≈ 0.3 MB/s con 50 patrones. En
+  Aho-Corasick se mantiene en ≈ 8–11 MB/s para el rango medido.
+- **Rendimiento en textos pequeños.** Para 1 000 caracteres los tiempos están
+  por debajo de 4 ms en todos los casos y el ruido del intérprete pesa más; las
+  diferencias no deben extrapolarse sin repetir la medición.
+- **Correctitud.** Las tres implementaciones produjeron el mismo número de
+  coincidencias en las 12 celdas (1, 10 y 50 coincidencias según el caso). La
+  implementación es de Python puro: las conclusiones aplican a este stack y no
+  a una biblioteca nativa.
+
+## Limitaciones de esta medición
+
+- No se midió memoria pico ni tasa de colisiones de Rabin-Karp.
+- No se incluyó la carga `adversarial` (`aaaa...` contra `aaab`) ni texto
+  Unicode; están cubiertas por pruebas unitarias y diferenciales, pero no por
+  esta tabla de tiempos.
+- Los valores corresponden a una máquina de desarrollo concreta; deben
+  reproducirse antes de compararlos con otra línea base.
+- La tabla se generó con una única semilla y tres rondas. Para decisiones de
+  producción conviene ampliar el número de rondas y fijar la afinidad de CPU.
 
 ## Criterios de aceptación
 

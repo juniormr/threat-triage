@@ -1,6 +1,6 @@
 # Threat Triage — Motor de triaje de amenazas verificable
 
-![Estado: En desarrollo — Fase 2](https://img.shields.io/badge/estado-en%20desarrollo%20%E2%80%94%20Fase%202-yellow)
+![Estado: Fase 5 completada](https://img.shields.io/badge/estado-Fase%205%20completada-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/licencia-MIT-blue)
@@ -55,7 +55,7 @@ principio a fin.
 ```text
                          ┌─────────────────────────────────────┐
                          │            INTERFACES               │
-                         │   CLI (Typer)   ·   API (FastAPI)   │
+                         │ CLI (Typer) · API (FastAPI) · MCP   │
                          └──────────────────┬──────────────────┘
                                             │
                          ┌──────────────────▼──────────────────┐
@@ -101,7 +101,7 @@ El detalle de capas, flujo de datos y diagrama de secuencia está en
 | Vite + React + TypeScript | Frontend | Arranque rápido, tipado y una base sólida para el dashboard. |
 | Tailwind + shadcn/ui | Estilos y componentes | Sistema visual consistente sin ataduras a un framework de componentes pesado. |
 | TanStack Query + Zod | Datos y validación en cliente | Cacheo explícito del estado del servidor y contratos validados en tiempo de ejecución. |
-| MCP Python SDK (opcional) | Integración con agentes | Prepara una interfaz de herramientas auditable para la Fase 5, sin acoplarla al MVP. |
+| MCP Python SDK 2.x | Integración con agentes | Expone el motor como herramientas stdio auditables para OpenCode y otros clientes MCP. |
 
 ## Roadmap
 
@@ -114,7 +114,7 @@ Resumen:
 2. **Fase 2 — Detección determinista:** reglas YAML, parser nginx, CLI `scan`.
 3. **Fase 3 — Triaje verificable:** proveedores LLM, verificador, políticas.
 4. **Fase 4 — API + Frontend:** endpoints reales, dashboard y hallazgos.
-5. **Fase 5 — MCP + benchmarks + mutantes:** servidor MCP y comparativas.
+5. **Fase 5 — MCP + benchmarks + mutantes:** servidor MCP, generador de mutantes y benchmarks finales.
 
 ## Cómo ejecutar
 
@@ -122,8 +122,8 @@ Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/) y Node.js 20 o superio
 Docker es opcional para el flujo con contenedores.
 
 ```bash
-# 1. Instalar dependencias de desarrollo (crea .venv y uv.lock)
-uv sync --extra dev
+# 1. Instalar dependencias de desarrollo y el extra MCP (crea .venv y uv.lock)
+uv sync --extra dev --extra mcp
 
 # 2. Crear configuración local
 cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
@@ -153,12 +153,15 @@ npm run dev
 docker compose up --build
 ```
 
-En esta fase `scan` implementa el pipeline completo —ingesta nginx, carga de
-reglas YAML, detección con Aho-Corasick y salida JSON—; `triage`, `verify`,
-`report` y `bench` siguen respondiendo con `NotImplementedError` de forma
-deliberada. La API expone stubs que devuelven `{"status": "not_implemented"}`.
-El benchmark comparativo de matchers se ejecuta con el script
-`benchmarks/bench_matchers.py`.
+`scan` y `triage` implementan el pipeline completo: ingesta nginx, carga de
+reglas YAML, detección con Aho-Corasick, salida JSON, triaje con proveedores
+LLM y verificación determinista de claims. `verify`, `report` y `bench` siguen
+respondiendo con `NotImplementedError` en la CLI; su funcionalidad equivalente
+está cubierta por la API, el dashboard y el script de benchmarks. La API FastAPI
+expone los endpoints de hallazgos, reglas, métricas y escaneo que consume el
+frontend React. Los benchmarks comparativos se ejecutan con
+`benchmarks/bench_matchers.py` y los resultados finales están en
+[docs/benchmarks.md](docs/benchmarks.md).
 
 > **Nota para Windows:** si la ruta del proyecto contiene caracteres no ASCII
 > (por ejemplo, `ñ`), el archivo `.pth` del *editable install* puede no
@@ -190,6 +193,59 @@ python benchmarks/bench_matchers.py          # matriz completa (10^3 a 10^6)
 python benchmarks/bench_matchers.py --quick  # solo 10^3 y 10^4
 ```
 
+## Integración con OpenCode (MCP)
+
+El proyecto ya no es solo una CLI y una API: también es una **herramienta MCP**
+que otros agentes pueden descubrir y usar. El servidor
+[`src/threat_triage/adapters/mcp_server.py`](src/threat_triage/adapters/mcp_server.py)
+habla el protocolo por stdio y expone cinco herramientas auditables:
+
+| Herramienta | Qué permite |
+|---|---|
+| `search_logs(query, limit)` | Buscar eventos en el log cargado. |
+| `detect_threats(log_path)` | Ejecutar el detector determinista sobre un archivo. |
+| `triage_finding(finding_id)` | Triar un hallazgo con el proveedor mock y verificar sus claims. |
+| `verify_claim(event_id, quote)` | Comprobar si una cita es literal en el evento. |
+| `list_rules()` | Consultar el catálogo YAML cargado. |
+
+Arranque local del servidor:
+
+```bash
+uv run --extra mcp python -m threat_triage.adapters.mcp_server
+```
+
+Configuración para OpenCode V2 en `opencode.jsonc` (las herramientas se agrupan
+en Code Mode):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "threat-triage": {
+        "type": "local",
+        "command": [
+          "uv", "run", "--extra", "mcp",
+          "python", "-m", "threat_triage.adapters.mcp_server"
+        ],
+        "cwd": "."
+      }
+    }
+  }
+}
+```
+
+Comprueba la conexión con `opencode mcp list`. La guía completa de arranque,
+variables de entorno, aislamiento de rutas y solución de problemas está en
+[docs/mcp-usage.md](docs/mcp-usage.md).
+
+La Fase 5 añade además un generador de mutantes en
+[`tests/mutants/generator.py`](tests/mutants/generator.py). El test
+`tests/integration/test_mutants.py` genera 100 variantes de SQLi y 100 de XSS
+con URL encoding, variación de mayúsculas e inyección de comentarios, las pasa
+por el detector real y publica la tasa de falsos negativos. Es una medición de
+robustez, no un test que deba fallar cuando una firma literal es evadida.
+
 ## Decisiones de arquitectura
 
 Los ADR documentan el porqué de las decisiones estructurales:
@@ -199,19 +255,23 @@ Los ADR documentan el porqué de las decisiones estructurales:
 - [ADR 0003 — Abstracción de proveedor LLM](docs/adr/0003-llm-provider-abstraction.md)
 - [ADR 0004 — Verificador determinista](docs/adr/0004-deterministic-verifier.md)
 
-También están el [modelo de amenazas](docs/threat-model.md) y la
-[metodología de benchmarks](docs/benchmarks.md).
+También están el [modelo de amenazas](docs/threat-model.md), la
+[metodología y resultados de benchmarks](docs/benchmarks.md) y la
+[guía de uso del servidor MCP](docs/mcp-usage.md).
 
 ## Estado del proyecto
 
 - [x] Estructura hexagonal, configuración, tooling y documentación base.
 - [x] **Fase 1:** KMP, Rabin-Karp y Aho-Corasick implementados; pruebas
-  unitarias, diferenciales y benchmark comparativo listos.
-- [ ] **Fase 2 (en curso):** cargador YAML, parser nginx, detector de firmas y
-  CLI `scan` implementados. Faltan `RateDetector`, persistencia y reportes.
-- [ ] **Fase 3:** verificación de claims, políticas, proveedores OpenAI-compatible/Ollama/Mock.
-- [ ] **Fase 4:** API real y frontend con dashboard y listado de hallazgos.
-- [ ] **Fase 5:** servidor MCP, benchmarks comparativos y datos sintéticos con mutantes.
+  unitarias, diferenciales y benchmarks con resultados publicados.
+- [x] **Fase 2:** cargador YAML, parser nginx, detector de firmas, CLI `scan` y
+  datos sintéticos.
+- [x] **Fase 3:** verificación de claims, políticas deterministas y proveedores
+  OpenAI-compatible/Ollama/Mock; CLI `triage` funcional.
+- [x] **Fase 4:** API FastAPI, dashboard React, listado y detalle de hallazgos,
+  métricas y decisiones humanas.
+- [x] **Fase 5:** servidor MCP, generador de mutantes y benchmarks finales
+  documentados.
 
 ## Licencia
 
