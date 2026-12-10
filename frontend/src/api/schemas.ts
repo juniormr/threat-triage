@@ -158,3 +158,19 @@ export const llmModelSchema = z.object({
   name: z.string(),
 });
 export type LLMModel = z.infer<typeof llmModelSchema>;
+
+/** Resumen de un escaneo conservado en el historial del backend. */
+export const scanHistoryItemSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  timestamp: z.string(),
+  source: z.string(),
+  events_count: z.number(),
+  findings_count: z.number(),
+  claims_verified: z.number(),
+  claims_rejected: z.number(),
+  by_severity: z.record(z.string(), z.number()),
+  by_decision: z.record(z.string(), z.number()),
+  warning: z.string().nullable().optional(),
+});
+export type ScanHistoryItem = z.infer<typeof scanHistoryItemSchema>;

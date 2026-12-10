@@ -219,6 +219,58 @@ def test_scan_rejects_empty_upload(client: TestClient) -> None:
     assert response.status_code == 400
 
 
+def test_history_returns_empty_list_before_first_scan(client: TestClient) -> None:
+    response = client.get("/api/history")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_scan_records_history_entry(client: TestClient) -> None:
+    content = f"{RAW_LOG}\n{BENIGN_LOG}\n".encode()
+
+    scan = client.post(
+        "/api/scan",
+        files={"file": ("access.log", content, "text/plain")},
+        data={"provider": "mock", "matcher": "aho_corasick"},
+    )
+    assert scan.status_code == 200, scan.text
+
+    history = client.get("/api/history")
+
+    assert history.status_code == 200
+    items = history.json()
+    assert len(items) == 1
+    item = items[0]
+    assert item["filename"] == "access.log"
+    assert item["source"] == "upload-access"
+    assert item["events_count"] == 2
+    assert item["findings_count"] == 1
+    assert item["claims_verified"] == 1
+    assert item["claims_rejected"] == 1
+    assert item["by_severity"]["critical"] == 1
+    assert item["warning"] is None
+    assert item["id"]
+
+
+def test_history_keeps_the_ten_most_recent_scans(client: TestClient) -> None:
+    for index in range(12):
+        response = client.post(
+            "/api/scan",
+            files={
+                "file": (f"access-{index}.log", RAW_LOG.encode(), "text/plain"),
+            },
+            data={"provider": "mock", "matcher": "aho_corasick"},
+        )
+        assert response.status_code == 200, response.text
+
+    items = client.get("/api/history").json()
+
+    assert len(items) == 10
+    assert items[0]["filename"] == "access-11.log"
+    assert items[-1]["filename"] == "access-2.log"
+
+
 def test_config_endpoint_exposes_masked_api_key(client: TestClient) -> None:
     get_runtime_config().update(
         provider="openai_compat",

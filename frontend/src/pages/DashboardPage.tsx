@@ -6,9 +6,12 @@ import {
   ShieldAlert,
   ShieldX,
   Trash2,
+  UploadCloud,
 } from "lucide-react";
 
 import { useClearData, useFindings, useMetrics } from "@/api/queries";
+import { EmptyState as OnboardingEmptyState } from "@/components/common/EmptyState";
+import { WorkflowStepper } from "@/components/dashboard/WorkflowStepper";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
 import { MetricCard } from "@/components/MetricCard";
 import { ScanUpload } from "@/components/ScanUpload";
@@ -44,44 +47,65 @@ export function DashboardPage() {
   const data = metrics.data;
   const totalClaims = data.claims_verified + data.claims_rejected;
   const recent = findings.data?.slice(0, 6) ?? [];
+  const hasData = data.total_events > 0 || data.total_findings > 0;
+
+  const pageHeader = (
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
+          Threat Triage
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+          Panel de control
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+          Detección determinista, propuestas del LLM y verificación literal de
+          cada cita. Lo que no está en el log no cuenta como evidencia.
+        </p>
+      </div>
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => clearData.mutate()}
+            disabled={clearData.isPending || !hasData}
+          >
+            <Trash2 className="h-4 w-4" />
+            {clearData.isPending ? "Limpiando…" : "Limpiar datos"}
+          </Button>
+          <ScanUpload />
+        </div>
+        {clearData.error ? (
+          <p className="max-w-sm text-right text-[11px] leading-4 text-red-300">
+            {clearData.error instanceof Error
+              ? clearData.error.message
+              : "No se pudieron limpiar los datos."}
+          </p>
+        ) : null}
+      </div>
+    </header>
+  );
+
+  if (!hasData) {
+    return (
+      <div className="space-y-6">
+        {pageHeader}
+        <WorkflowStepper />
+        <OnboardingEmptyState
+          icon={UploadCloud}
+          title="Sube un log para comenzar a analizar"
+          description="Carga un access.log nginx y el motor ejecutará la detección determinista, el triaje con IA y la verificación de cada cita."
+          action={<ScanUpload />}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
-            Threat Triage
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
-            Panel de control
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-            Detección determinista, propuestas del LLM y verificación literal de
-            cada cita. Lo que no está en el log no cuenta como evidencia.
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => clearData.mutate()}
-              disabled={clearData.isPending}
-            >
-              <Trash2 className="h-4 w-4" />
-              {clearData.isPending ? "Limpiando…" : "Limpiar datos"}
-            </Button>
-            <ScanUpload />
-          </div>
-          {clearData.error ? (
-            <p className="max-w-sm text-right text-[11px] leading-4 text-red-300">
-              {clearData.error instanceof Error
-                ? clearData.error.message
-                : "No se pudieron limpiar los datos."}
-            </p>
-          ) : null}
-        </div>
-      </header>
+      {pageHeader}
+      <WorkflowStepper />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard

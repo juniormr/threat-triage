@@ -4,6 +4,7 @@ import { CheckCircle2, KeyRound, Save, SlidersHorizontal, XCircle } from "lucide
 import { useConfig, useModels, useUpdateConfig } from "@/api/queries";
 import type { Config, ConfigUpdate } from "@/api/schemas";
 import { ErrorState, LoadingState } from "@/components/feedback";
+import { ModelCombobox } from "@/components/ModelCombobox";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -48,8 +49,6 @@ const PRESET_OPTIONS: Array<{ value: Preset; label: string }> = [
 
 const inputClassName =
   "h-10 w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-600 focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50";
-
-const MODEL_DATALIST_ID = "openrouter-model-options";
 
 function presetFromConfig(config: Config): Preset {
   if (config.provider === "mock") {
@@ -218,39 +217,36 @@ export function SettingsPage() {
                   <span className="text-xs font-medium text-slate-300">
                     Modelo
                   </span>
-                  <input
-                    className={inputClassName}
-                    type="text"
-                    value={model}
-                    onChange={(event) => setModel(event.target.value)}
-                    placeholder={
-                      isOpenRouter
-                        ? "vendor/modelo:free o ID personalizado"
-                        : "gpt-4o-mini"
-                    }
-                    disabled={isMock}
-                    spellCheck={false}
-                    autoComplete="off"
-                    list={isOpenRouter ? MODEL_DATALIST_ID : undefined}
-                  />
                   {isOpenRouter ? (
-                    <>
-                      <datalist id={MODEL_DATALIST_ID}>
-                        {models.data?.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </datalist>
-                      <span className="block text-[11px] leading-4 text-slate-500">
-                        {models.isPending
-                          ? "Consultando los modelos gratuitos de OpenRouter… También puedes escribir un ID manualmente."
-                          : models.isError ||
-                              (models.data && models.data.length === 0)
-                            ? "No se pudo obtener el catálogo; escribe el identificador manualmente."
-                            : `${models.data?.length ?? 0} modelos gratuitos disponibles. Elige uno o pega un ID personalizado.`}
-                      </span>
-                    </>
+                    <ModelCombobox
+                      value={model}
+                      onChange={setModel}
+                      options={models.data ?? []}
+                      isLoading={models.isPending}
+                      disabled={isMock}
+                      placeholder="vendor/modelo:free o ID personalizado"
+                    />
+                  ) : (
+                    <input
+                      className={inputClassName}
+                      type="text"
+                      value={model}
+                      onChange={(event) => setModel(event.target.value)}
+                      placeholder={isMock ? "mock" : "gpt-4o-mini"}
+                      disabled={isMock}
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
+                  )}
+                  {isOpenRouter ? (
+                    <span className="block text-[11px] leading-4 text-slate-500">
+                      {models.isPending
+                        ? "Consultando los modelos gratuitos de OpenRouter… También puedes escribir un ID manualmente."
+                        : models.isError ||
+                            (models.data && models.data.length === 0)
+                          ? "No se pudo obtener el catálogo; escribe el identificador manualmente."
+                          : `${models.data?.length ?? 0} modelos gratuitos disponibles. Elige uno o pega un ID personalizado.`}
+                    </span>
                   ) : null}
                 </label>
 

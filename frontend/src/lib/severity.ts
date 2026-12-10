@@ -9,36 +9,41 @@ interface SeverityMeta {
   badge: BadgeProps["variant"];
   bar: string;
   text: string;
+  dot: string;
 }
 
 export const severityMeta: Record<Severity, SeverityMeta> = {
   critical: {
     label: "Crítica",
     shortLabel: "Crítica",
-    badge: "danger",
-    bar: "bg-fuchsia-500",
-    text: "text-fuchsia-300",
+    badge: "critical",
+    bar: "bg-red-500",
+    text: "text-red-300",
+    dot: "bg-red-400",
   },
   high: {
     label: "Alta",
     shortLabel: "Alta",
-    badge: "danger",
-    bar: "bg-red-500",
-    text: "text-red-300",
+    badge: "high",
+    bar: "bg-orange-500",
+    text: "text-orange-300",
+    dot: "bg-orange-400",
   },
   medium: {
     label: "Media",
     shortLabel: "Media",
     badge: "warning",
-    bar: "bg-amber-500",
+    bar: "bg-amber-400",
     text: "text-amber-300",
+    dot: "bg-amber-400",
   },
   low: {
     label: "Baja",
     shortLabel: "Baja",
-    badge: "info",
-    bar: "bg-cyan-500",
-    text: "text-cyan-300",
+    badge: "success",
+    bar: "bg-emerald-500",
+    text: "text-emerald-300",
+    dot: "bg-emerald-400",
   },
 };
 

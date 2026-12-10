@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,6 +23,24 @@ from threat_triage.domain.models import Decision, Event, Finding, Rule, Severity
 logger = logging.getLogger(__name__)
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
+_SCAN_HISTORY_LIMIT = 10
+
+
+@dataclass(frozen=True, slots=True)
+class ScanRecord:
+    """Resumen inmutable de un escaneo ejecutado por la API."""
+
+    id: str
+    filename: str
+    timestamp: datetime
+    source: str
+    events_count: int
+    findings_count: int
+    claims_verified: int
+    claims_rejected: int
+    by_severity: dict[str, int]
+    by_decision: dict[str, int]
+    warning: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +76,7 @@ class FindingRecord:
 
 
 class FindingStore:
-    """Estado en memoria de eventos, hallazgos y decisiones humanas.
+    """Estado en memoria de eventos, hallazgos, decisiones e historial.
 
     Las lecturas devuelven copias para que la capa HTTP no altere el estado
     compartido. Las escrituras se serializan con un lock reentrante.
@@ -69,6 +88,7 @@ class FindingStore:
         self._rules_by_id = {rule.id: rule for rule in rules}
         self._events: dict[str, Event] = {}
         self._records: dict[str, FindingRecord] = {}
+        self._history: list[ScanRecord] = []
 
     @classmethod
     def from_defaults(cls) -> FindingStore:
@@ -168,7 +188,7 @@ class FindingStore:
             self._add(events, findings)
 
     def clear(self) -> tuple[int, int]:
-        """Elimina eventos y hallazgos en memoria y conserva las reglas.
+        """Elimina eventos, hallazgos e historial en memoria y conserva las reglas.
 
         Returns:
             Tupla ``(eventos_eliminados, hallazgos_eliminados)``.
@@ -179,7 +199,52 @@ class FindingStore:
             cleared_findings = len(self._records)
             self._events.clear()
             self._records.clear()
+            self._history.clear()
             return cleared_events, cleared_findings
+
+    def record_scan(
+        self,
+        *,
+        filename: str,
+        source: str,
+        events: list[Event],
+        findings: list[Finding],
+        warning: str | None = None,
+    ) -> ScanRecord:
+        """Registra un escaneo y conserva solo los más recientes.
+
+        El historial guarda un resumen agregado: nombre del archivo, conteos y
+        contexto del lote. No conserva los hallazgos originales, de modo que el
+        costo en memoria queda acotado independientemente del tamaño del log.
+        """
+
+        stats = summarize_findings(findings)
+        record = ScanRecord(
+            id=uuid.uuid4().hex[:12],
+            filename=filename,
+            timestamp=datetime.now(UTC),
+            source=source,
+            events_count=len(events),
+            findings_count=len(findings),
+            claims_verified=stats.claims_verified,
+            claims_rejected=stats.claims_rejected,
+            by_severity=dict(stats.by_severity),
+            by_decision=dict(stats.by_decision),
+            warning=warning,
+        )
+
+        with self._lock:
+            self._history.append(record)
+            if len(self._history) > _SCAN_HISTORY_LIMIT:
+                del self._history[0]
+            return _copy_scan(record)
+
+    def list_history(self, limit: int = _SCAN_HISTORY_LIMIT) -> list[ScanRecord]:
+        """Devuelve los últimos escaneos, del más reciente al más antiguo."""
+
+        with self._lock:
+            recent = self._history[-limit:] if limit > 0 else []
+            return [_copy_scan(record) for record in reversed(recent)]
 
     def metrics(self) -> Metrics:
         """Calcula el resumen global de eventos, hallazgos y claims."""
@@ -258,6 +323,24 @@ def _copy_record(record: FindingRecord) -> FindingRecord:
     )
 
 
+def _copy_scan(record: ScanRecord) -> ScanRecord:
+    """Copia defensiva de un resumen de escaneo."""
+
+    return ScanRecord(
+        id=record.id,
+        filename=record.filename,
+        timestamp=record.timestamp,
+        source=record.source,
+        events_count=record.events_count,
+        findings_count=record.findings_count,
+        claims_verified=record.claims_verified,
+        claims_rejected=record.claims_rejected,
+        by_severity=dict(record.by_severity),
+        by_decision=dict(record.by_decision),
+        warning=record.warning,
+    )
+
+
 def _env_path(name: str, default: Path) -> Path:
     value = os.getenv(name)
     return Path(value).expanduser() if value else default
@@ -293,5 +376,6 @@ __all__ = [
     "FindingStats",
     "FindingStore",
     "Metrics",
+    "ScanRecord",
     "summarize_findings",
 ]

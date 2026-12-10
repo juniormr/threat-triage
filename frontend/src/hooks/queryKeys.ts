@@ -6,4 +6,5 @@ export const queryKeys = {
   metrics: ["metrics", "summary"] as const,
   config: ["config"] as const,
   models: ["models"] as const,
+  history: ["history"] as const,
 };

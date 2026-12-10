@@ -1,6 +1,5 @@
 import { BarChart3 } from "lucide-react";
 
-import type { Severity } from "@/api/schemas";
 import {
   Card,
   CardContent,
@@ -8,23 +7,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SEVERITY_ORDER, severityMeta } from "@/lib/severity";
 import { cn } from "@/lib/utils";
 
-const order: Severity[] = ["critical", "high", "medium", "low"];
-
-const labels: Record<Severity, string> = {
-  critical: "Crítica",
-  high: "Alta",
-  medium: "Media",
-  low: "Baja",
-};
-
-const barColors: Record<Severity, string> = {
-  critical: "bg-red-500",
-  high: "bg-orange-500",
-  medium: "bg-amber-400",
-  low: "bg-emerald-500",
-};
+const order = SEVERITY_ORDER;
 
 export function SeverityChart({
   bySeverity,
@@ -53,14 +39,19 @@ export function SeverityChart({
         {values.map(({ severity, count }) => (
           <div key={severity} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300">{labels[severity]}</span>
+              <span className="font-medium text-slate-300">
+                {severityMeta[severity].label}
+              </span>
               <span className="tabular-nums text-slate-400">
                 {count} {total > 0 ? `(${Math.round((count / total) * 100)}%)` : ""}
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-800">
               <div
-                className={cn("h-full rounded-full transition-all", barColors[severity])}
+                className={cn(
+                  "h-full rounded-full transition-all",
+                  severityMeta[severity].bar,
+                )}
                 style={{ width: `${(count / max) * 100}%` }}
               />
             </div>

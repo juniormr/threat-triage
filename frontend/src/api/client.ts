@@ -9,6 +9,7 @@ import {
   findingSummarySchema,
   llmModelSchema,
   metricsSummarySchema,
+  scanHistoryItemSchema,
   scanSummarySchema,
   type ConfigUpdate,
   type DecisionAction,
@@ -156,6 +157,11 @@ export function clearData() {
 /** Descubre los modelos gratuitos disponibles en OpenRouter. */
 export function fetchModels() {
   return apiRequest("/models", z.array(llmModelSchema));
+}
+
+/** Recupera los últimos escaneos registrados por el backend. */
+export function fetchHistory() {
+  return apiRequest("/history", z.array(scanHistoryItemSchema));
 }
 
 export async function uploadScan(file: File) {

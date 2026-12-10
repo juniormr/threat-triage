@@ -42,6 +42,7 @@ from threat_triage.interfaces.store import (
     FindingRecord,
     FindingStore,
     Metrics,
+    ScanRecord,
     summarize_findings,
 )
 
@@ -236,10 +237,43 @@ class LLMModelOption(BaseModel):
     name: str
 
 
+class ScanHistoryItem(BaseModel):
+    """Resumen de un escaneo para el historial del menú lateral."""
+
+    id: str
+    filename: str
+    timestamp: datetime
+    source: str
+    events_count: int
+    findings_count: int
+    claims_verified: int
+    claims_rejected: int
+    by_severity: dict[str, int]
+    by_decision: dict[str, int]
+    warning: str | None = None
+
+    @classmethod
+    def from_record(cls, record: ScanRecord) -> ScanHistoryItem:
+        return cls(
+            id=record.id,
+            filename=record.filename,
+            timestamp=record.timestamp,
+            source=record.source,
+            events_count=record.events_count,
+            findings_count=record.findings_count,
+            claims_verified=record.claims_verified,
+            claims_rejected=record.claims_rejected,
+            by_severity=record.by_severity,
+            by_decision=record.by_decision,
+            warning=record.warning,
+        )
+
+
 findings_router = APIRouter(prefix="/api/findings", tags=["findings"])
 rules_router = APIRouter(prefix="/api/rules", tags=["rules"])
 metrics_router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 scan_router = APIRouter(prefix="/api/scan", tags=["scan"])
+history_router = APIRouter(prefix="/api/history", tags=["history"])
 config_router = APIRouter(prefix="/api/config", tags=["config"])
 data_router = APIRouter(prefix="/api/data", tags=["data"])
 models_router = APIRouter(prefix="/api/models", tags=["models"])
@@ -331,6 +365,15 @@ def reset_data(
         cleared_events=cleared_events,
         cleared_findings=cleared_findings,
     )
+
+
+@history_router.get("", response_model=list[ScanHistoryItem])
+def list_scan_history(
+    store: Annotated[FindingStore, Depends(get_store)],
+) -> list[ScanHistoryItem]:
+    """Devuelve los últimos diez escaneos, del más reciente al más antiguo."""
+
+    return [ScanHistoryItem.from_record(record) for record in store.list_history()]
 
 
 @config_router.put("", response_model=PublicConfig)
@@ -482,6 +525,13 @@ def start_scan(
 
     store.replace_source(source, events, findings)
     stats = summarize_findings(findings)
+    store.record_scan(
+        filename=filename,
+        source=source,
+        events=events,
+        findings=findings,
+        warning=warning,
+    )
 
     return ScanSummary(
         filename=filename,
@@ -518,6 +568,7 @@ app.include_router(findings_router)
 app.include_router(rules_router)
 app.include_router(metrics_router)
 app.include_router(scan_router)
+app.include_router(history_router)
 app.include_router(config_router)
 app.include_router(data_router)
 app.include_router(models_router)

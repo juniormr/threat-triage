@@ -1,39 +1,9 @@
 import { ArrowUpRight, CheckCircle2, CircleDashed, ShieldX } from "lucide-react";
 
-import type { Decision, Severity } from "@/api/schemas";
+import type { Decision } from "@/api/schemas";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
-const severityStyles: Record<Severity, string> = {
-  critical: "border-red-500/50 bg-red-500/15 text-red-300",
-  high: "border-orange-500/50 bg-orange-500/15 text-orange-300",
-  medium: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-  low: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-};
-
-const severityLabels: Record<Severity, string> = {
-  critical: "Crítica",
-  high: "Alta",
-  medium: "Media",
-  low: "Baja",
-};
-
-export function SeverityBadge({ severity }: { severity: Severity }) {
-  return (
-    <Badge className={cn("border", severityStyles[severity])}>
-      <span
-        className={cn(
-          "h-1.5 w-1.5 rounded-full",
-          severity === "critical" && "bg-red-400",
-          severity === "high" && "bg-orange-400",
-          severity === "medium" && "bg-amber-400",
-          severity === "low" && "bg-emerald-400",
-        )}
-      />
-      {severityLabels[severity]}
-    </Badge>
-  );
-}
+export { SeverityBadge } from "@/components/findings/SeverityBadge";
 
 const decisionConfig: Record<
   Decision,

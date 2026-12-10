@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 
+import { RecentScans } from "@/components/layout/RecentScans";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -44,7 +45,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto flex min-h-screen w-full max-w-[1500px]">
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-slate-950/80 px-4 py-6 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-800/80 bg-slate-950/80 px-4 py-6 lg:flex">
           <div className="flex items-center gap-3 px-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -60,6 +61,10 @@ export function AppLayout() {
               Operaciones
             </p>
             <NavigationLinks />
+          </div>
+
+          <div className="mt-8">
+            <RecentScans />
           </div>
 
           <div className="mt-auto rounded-lg border border-slate-800 bg-slate-900/50 p-4">

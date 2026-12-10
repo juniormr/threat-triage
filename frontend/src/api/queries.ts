@@ -5,6 +5,7 @@ import {
   fetchConfig,
   fetchFinding,
   fetchFindings,
+  fetchHistory,
   fetchMetrics,
   fetchModels,
   submitDecision,
@@ -63,6 +64,7 @@ export function useScan() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
       void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.history });
     },
   });
 }
@@ -77,6 +79,7 @@ export function useClearData() {
       queryClient.setQueryData(queryKeys.findings, []);
       void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
       void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.history });
     },
   });
 }
@@ -97,6 +100,15 @@ export function useModels(enabled = true) {
     enabled,
     staleTime: 5 * 60_000,
     retry: false,
+  });
+}
+
+/** Recupera los últimos escaneos para el historial del menú lateral. */
+export function useHistory() {
+  return useQuery({
+    queryKey: queryKeys.history,
+    queryFn: fetchHistory,
+    staleTime: 30_000,
   });
 }
 

@@ -15,7 +15,6 @@ from tests.mutants.generator import (
     baseline_detection,
     evaluate_mutants,
 )
-
 from threat_triage.adapters.rules import load_rules
 from threat_triage.domain.models import RuleCategory
 
