@@ -2,6 +2,8 @@
 .venv/
 venv/
 .env
+.env.local
+.env.*.local
 !.env.example
 
 # Python
@@ -19,11 +21,16 @@ dist/
 htmlcov/
 coverage.xml
 .benchmarks/
+.hypothesis/
+
+# Artefactos generados por la CLI
+report.json
+triage.json
 
 # SQLite / datos locales
-data/*.db
-data/*.sqlite
-data/*.sqlite3
+*.db
+*.sqlite
+*.sqlite3
 data/raw/
 !data/synthetic/.gitkeep
 
