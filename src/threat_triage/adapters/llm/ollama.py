@@ -1,22 +1,23 @@
 """Proveedor local basado en Ollama.
 
 Ollama expone una API compatible con OpenAI en ``http://localhost:11434/v1``,
-por lo que el adaptador puede reutilizar el mismo esquema de respuesta que
-``OpenAICompatProvider`` sin enviar logs a terceros.
+por lo que el adaptador reutiliza ``OpenAICompatProvider`` sin enviar logs a
+terceros.
 """
 
 from __future__ import annotations
 
 from threat_triage.adapters.llm.base import LLMProvider
-from threat_triage.domain.models import Finding, LLMTriage
+from threat_triage.adapters.llm.openai_compat import OpenAICompatProvider
+from threat_triage.domain.models import Event, Finding, LLMTriage
 
 
 class OllamaProvider(LLMProvider):
     """Cliente de triaje contra una instancia local de Ollama.
 
     Pensado para desarrollo y para despliegues con requisitos de privacidad: el
-    log nunca abandona la máquina. La implementación de Fase 3 reutilizará el
-    SDK de OpenAI apuntando al endpoint local.
+    log nunca abandona la máquina. Toda la lógica de prompt, llamada y
+    validación se delega en ``OpenAICompatProvider``.
     """
 
     def __init__(
@@ -36,19 +37,24 @@ class OllamaProvider(LLMProvider):
         self.model = model
         self.base_url = base_url
         self.api_key = api_key
+        self._delegate = OpenAICompatProvider(base_url=base_url, api_key=api_key, model=model)
 
-    def triage(self, finding: Finding, context: str) -> LLMTriage:
+    def triage(self, finding: Finding, event: Event) -> LLMTriage:
         """Solicita al modelo local un triaje estructurado.
 
         Args:
             finding: Hallazgo a evaluar.
-            context: Contexto del log delimitado.
+            event: Evento original delimitado como dato no confiable.
 
         Returns:
             Triaje validado como ``LLMTriage``.
 
         Raises:
-            NotImplementedError: La implementación corresponde a la Fase 3.
+            LLMProviderError: Si la instancia local no responde o devuelve una
+                salida inválida.
         """
 
-        raise NotImplementedError("OllamaProvider.triage se implementará en la Fase 3.")
+        return self._delegate.triage(finding, event)
+
+
+__all__ = ["OllamaProvider"]
