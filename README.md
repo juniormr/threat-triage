@@ -33,6 +33,19 @@ con el matcher, la regla, la evidencia y el razonamiento. El resultado es una
 herramienta open source: demuestra rigor algorítmico, diseño hexagonal y una
 arquitectura de IA que puede explicarse y auditarse de principio a fin.
 
+## 🖥️ Interfaz de Usuario
+
+| Dashboard — Modo Oscuro | Dashboard — Modo Claro |
+|:---:|:---:|
+| ![Dashboard Modo Oscuro](docs/images/dashboard-dark.png) | ![Dashboard Modo Claro](docs/images/dashboard-light.png) |
+
+La interfaz se construye sobre un **sistema de diseño propio** (tokens, tipografía
+y componentes reutilizables) con **modo oscuro y claro** conmutables en caliente y
+persistidos en el cliente. El dashboard guía el trabajo del analista con un
+**flujo de trabajo explícito**: cargar el log, ejecutar la detección determinista,
+revisar los hallazgos con su evidencia y triar cada uno mostrando la decisión de la
+política junto con las citas verificadas del LLM.
+
 ## Características principales
 
 - **Rigor algorítmico medible.** KMP, Rabin-Karp y Aho-Corasick no se usan como
