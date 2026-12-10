@@ -1,0 +1,19 @@
+# Contexto mínimo para la imagen de la API.
+.git
+.gitignore
+.venv
+.env
+.pytest_cache
+.ruff_cache
+.mypy_cache
+**/__pycache__
+**/*.py[cod]
+frontend
+node_modules
+data/*.db
+data/*.sqlite*
+coverage.xml
+htmlcov
+docs
+benchmarks
+tests

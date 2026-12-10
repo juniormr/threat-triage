@@ -1,0 +1,42 @@
+# Entornos y dependencias
+.venv/
+venv/
+.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.benchmarks/
+
+# SQLite / datos locales
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/raw/
+!data/synthetic/.gitkeep
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+frontend/.env.local
+
+# Herramientas y SO
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,107 @@
+# Catálogo de firmas sintéticas para desarrollo y pruebas.
+# No contiene exploits funcionales ni datos reales de logs.
+# Los patrones son literales y se buscan con KMP o Rabin-Karp.
+
+- id: SQLI-001
+  name: "Sonda de unión SQL"
+  category: sqli
+  severity: critical
+  patterns:
+    - "union select"
+    - "information_schema"
+  enabled: true
+  description: "Detecta intentos sintéticos de exfiltración mediante UNION SELECT."
+
+- id: SQLI-002
+  name: "Tautología booleana en login"
+  category: sqli
+  severity: high
+  patterns:
+    - "' or '1'='1"
+    - "or 1=1--"
+  enabled: true
+  description: "Detecta payloads de prueba que intentan alterar condiciones booleanas."
+
+- id: XSS-001
+  name: "Etiqueta script inyectada"
+  category: xss
+  severity: high
+  patterns:
+    - "<script>"
+    - "</script>"
+  enabled: true
+  description: "Detecta etiquetas script literales en rutas, query strings o cuerpo."
+
+- id: XSS-002
+  name: "Manejador de evento inline"
+  category: xss
+  severity: medium
+  patterns:
+    - "onerror="
+    - "javascript:"
+  enabled: true
+  description: "Detecta atributos de evento y esquemas javascript usados en pruebas de XSS."
+
+- id: TRAV-001
+  name: "Secuencia de traversía de directorios"
+  category: traversal
+  severity: high
+  patterns:
+    - "../"
+    - "..%2f"
+    - "..%5c"
+  enabled: true
+  description: "Detecta secuencias codificadas o literales de salto de directorio."
+
+- id: TRAV-002
+  name: "Acceso a archivo sensible"
+  category: traversal
+  severity: critical
+  patterns:
+    - "/etc/passwd"
+    - "win.ini"
+  enabled: true
+  description: "Detecta rutas de archivos del sistema usadas en pruebas de lectura arbitraria."
+
+- id: SCAN-001
+  name: "Herramienta de escaneo conocida"
+  category: scanner
+  severity: medium
+  patterns:
+    - "sqlmap"
+    - "nikto"
+    - "nmap"
+    - "masscan"
+  enabled: true
+  description: "Detecta firmas de user-agent de herramientas de reconocimiento automatizado."
+
+- id: SCAN-002
+  name: "Sondeo de rutas administrativas"
+  category: scanner
+  severity: low
+  patterns:
+    - "/.env"
+    - "/phpmyadmin"
+    - "/wp-admin"
+  enabled: true
+  description: "Detecta peticiones a rutas típicas de descubrimiento de paneles y secretos."
+
+- id: BRUTE-001
+  name: "Superficie de autenticación WordPress"
+  category: bruteforce
+  severity: medium
+  patterns:
+    - "/wp-login.php"
+    - "/xmlrpc.php"
+  enabled: true
+  description: "Marca accesos a endpoints de autenticación usados en fuerza bruta."
+
+- id: BRUTE-002
+  name: "Marcador de credenciales por defecto"
+  category: bruteforce
+  severity: high
+  patterns:
+    - "username=admin"
+    - "password=admin"
+  enabled: true
+  description: "Detecta intentos sintéticos con credenciales por defecto en formularios."
