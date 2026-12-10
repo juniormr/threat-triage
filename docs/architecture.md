@@ -54,9 +54,11 @@ Es el corazón del sistema y la capa con más valor de prueba. Contiene:
 - **Modelos**: `Event`, `Rule`, `Finding`, `Claim`, `LLMTriage` y `Decision`.
   Pydantic v2 aporta validación estructural y serialización, sin lógica de
   negocio compleja en esta fase.
-- **Matchers**: contrato `PatternMatcher` y las implementaciones KMP y
-  Rabin-Karp. Son funciones puras sobre texto: reciben cadenas y devuelven
-  coincidencias con posiciones. Su complejidad se documenta explícitamente.
+- **Matchers**: contrato `PatternMatcher` y las implementaciones KMP,
+  Rabin-Karp y Aho-Corasick. Aho-Corasick es el matcher principal para reglas
+  con varios patrones; KMP y Rabin-Karp sirven de comparación y oráculo. Son
+  funciones puras sobre texto: reciben cadenas y devuelven coincidencias con
+  posiciones. Su complejidad se documenta explícitamente.
 - **Detectores**: `SignatureDetector` aplica reglas a eventos;
   `RateDetector` agrega frecuencia por ventana temporal.
 - **Verificador**: `ClaimVerifier` comprueba que las citas del LLM sean
@@ -146,7 +148,7 @@ Invariantes del flujo:
      │               │               │ parse ──────►│           │             │           │            │
      │               │               │◄── events ───│           │             │           │            │
      │               │               │ detect ─────►│           │             │           │            │
-     │               │               │              │ KMP/RK    │             │           │            │
+     │               │               │              │ AC/KMP/RK │             │           │            │
      │               │               │◄── findings ─│           │             │           │            │
      │               │               │ triage ─────────────────►│             │           │            │
      │               │               │◄── LLMTriage ────────────│             │           │            │
@@ -172,9 +174,9 @@ medio de entrada y salida.
 | `interfaces` | `application`, `adapters` (composición) | Lógica de detección o verificación |
 
 La composición de dependencias concretas ocurre en los bordes (CLI, API,
-scripts de arranque). Es el único lugar donde se elige `KMPMatcher` o
-`RabinKarpMatcher`, `OpenAICompatProvider` u `OllamaProvider`, y
-`SQLiteStorage`.
+scripts de arranque). Es el único lugar donde se elige `KMPMatcher`,
+`RabinKarpMatcher` o `AhoCorasickMatcher`, `OpenAICompatProvider` u
+`OllamaProvider`, y `SQLiteStorage`.
 
 ## Modos de fallo y estrategia
 
@@ -192,11 +194,13 @@ Estas decisiones se amplían en [threat-model.md](threat-model.md).
 
 ## Estado actual
 
-La Fase 1 entrega la estructura, los contratos y la documentación. Los matchers,
-detectores, verificador, políticas y adaptadores tienen firmas y docstrings, pero
-sus cuerpos lanzan `NotImplementedError` de forma intencional. La CLI y la API
+La Fase 1 ya implementa los tres matchers (`KMPMatcher`, `RabinKarpMatcher` y
+`AhoCorasickMatcher`) con pruebas unitarias, diferenciales y un benchmark
+comparativo. Los detectores, el verificador, las políticas y los adaptadores
+siguen siendo stubs con `NotImplementedError` intencional. La CLI y la API
 funcionan como esqueletos: `--help`, OpenAPI y endpoints de estado están
-disponibles; la lógica de negocio se implementará en las fases siguientes.
+disponibles; la lógica de negocio restante se implementará en las fases
+siguientes.
 
 Consulta [roadmap.md](roadmap.md) para el orden de implementación y los criterios
 de aceptación.

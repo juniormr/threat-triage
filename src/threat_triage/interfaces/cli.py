@@ -14,7 +14,7 @@ import typer
 
 app = typer.Typer(
     name="threat-triage",
-    help="Motor de triaje de amenazas verificable con KMP, Rabin-Karp e IA auditable.",
+    help="Motor de triaje verificable con KMP, Rabin-Karp, Aho-Corasick e IA auditable.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -32,7 +32,11 @@ def scan(
     ] = Path("rules/signatures.yaml"),
     matcher: Annotated[
         str,
-        typer.Option("--matcher", "-m", help="Algoritmo de búsqueda: kmp | rabin_karp."),
+        typer.Option(
+            "--matcher",
+            "-m",
+            help="Algoritmo de búsqueda: kmp | rabin_karp | aho_corasick.",
+        ),
     ] = "kmp",
     output: Annotated[
         Path | None,
@@ -116,14 +120,18 @@ def report(
 def bench(
     matcher: Annotated[
         str,
-        typer.Option("--matcher", "-m", help="Algoritmo a medir: kmp | rabin_karp | both."),
-    ] = "both",
+        typer.Option(
+            "--matcher",
+            "-m",
+            help="Algoritmo a medir: kmp | rabin_karp | aho_corasick | all.",
+        ),
+    ] = "all",
     size: Annotated[
         int,
         typer.Option("--size", "-s", help="Longitud del texto sintético de entrada."),
     ] = 100_000,
 ) -> None:
-    """Ejecuta benchmarks comparativos entre KMP y Rabin-Karp.
+    """Ejecuta benchmarks comparativos entre KMP, Rabin-Karp y Aho-Corasick.
 
     Raises:
         NotImplementedError: La implementación corresponde a la Fase 1.

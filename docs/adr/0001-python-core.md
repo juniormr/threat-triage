@@ -8,11 +8,11 @@
 
 ## Contexto
 
-El proyecto necesita implementar KMP y Rabin-Karp con fines demostrativos,
-exponer una API tipada, persistir hallazgos y hablar con proveedores de LLM
-heterogéneos. El objetivo es de portafolio y aprendizaje: importa la claridad de
-los algoritmos, la calidad de las pruebas y la velocidad para iterar, no el
-rendimiento de un servicio de escala masiva.
+El proyecto necesita implementar KMP, Rabin-Karp y Aho-Corasick con fines
+demostrativos, exponer una API tipada, persistir hallazgos y hablar con
+proveedores de LLM heterogéneos. El objetivo es de portafolio y aprendizaje:
+importa la claridad de los algoritmos, la calidad de las pruebas y la velocidad
+para iterar, no el rendimiento de un servicio de escala masiva.
 
 Python 3.12 ofrece tipado moderno, un ecosistema de validación y pruebas muy
 maduro, y los SDKs de LLM mejor mantenidos. Sin embargo, la búsqueda de patrones
@@ -24,8 +24,8 @@ Go o C++. La decisión debe reconocer ese límite desde el principio.
 Usar **Python 3.12** como lenguaje del núcleo, la API, la CLI y las pruebas.
 
 - Gestionar el proyecto con **uv** y `pyproject.toml`.
-- Implementar KMP y Rabin-Karp en Python puro en la Fase 1, con tipos y
-  docstrings que hagan explícita la complejidad.
+- Implementar KMP, Rabin-Karp y Aho-Corasick en Python puro en la Fase 1, con
+  tipos y docstrings que hagan explícita la complejidad.
 - Medir con `pytest-benchmark` antes de considerar cualquier optimización.
 - Mantener la interfaz `PatternMatcher` estable para poder sustituir una
   implementación por una extensión nativa sin cambiar el dominio.
@@ -37,9 +37,10 @@ Usar **Python 3.12** como lenguaje del núcleo, la API, la CLI y las pruebas.
    concentrar el esfuerzo en el verificador y los algoritmos.
 2. **Velocidad de desarrollo.** Un solo lenguaje para dominio, API, CLI, tests y
    benchmarks simplifica el proyecto y la incorporación de colaboradores.
-3. **Legibilidad para el propósito del portafolio.** KMP y Rabin-Karp se leen
-   como algoritmos, no como adaptaciones de bajo nivel. Los benchmarks y las
-   pruebas diferenciales demuestran el rigor sin ocultarlo tras un framework.
+3. **Legibilidad para el propósito del portafolio.** KMP, Rabin-Karp y
+   Aho-Corasick se leen como algoritmos, no como adaptaciones de bajo nivel. Los
+   benchmarks y las pruebas diferenciales demuestran el rigor sin ocultarlo tras
+   un framework.
 4. **Suficiente para el MVP.** Un lote de logs sintéticos y un servidor local no
    justifican la complejidad operativa de un segundo lenguaje.
 

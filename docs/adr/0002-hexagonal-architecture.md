@@ -58,8 +58,9 @@ src/threat_triage/
 
 ## Motivos
 
-- **Testabilidad.** KMP, Rabin-Karp, el verificador y las políticas se prueban
-  sin red, sin SQLite y sin FastAPI. Los tests son rápidos y deterministas.
+- **Testabilidad.** KMP, Rabin-Karp, Aho-Corasick, el verificador y las
+  políticas se prueban sin red, sin SQLite y sin FastAPI. Los tests son rápidos
+  y deterministas.
 - **Intercambiabilidad del LLM.** `LLMProvider` permite pasar de OpenAI a Ollama
   o a un mock cambiando la composición, no el núcleo.
 - **Intercambiabilidad del almacenamiento.** `SQLiteStorage` puede sustituirse

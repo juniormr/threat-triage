@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-MatcherName = Literal["kmp", "rabin_karp"]
+MatcherName = Literal["kmp", "rabin_karp", "aho_corasick"]
 """Identificador del algoritmo de búsqueda de patrones utilizado."""
 
 
@@ -145,7 +145,7 @@ class Finding(BaseModel):
     id: str = Field(description="Identificador único del hallazgo.")
     event_id: str = Field(description="Evento sobre el que se detectó el patrón.")
     rule_id: str = Field(description="Regla que produjo el hallazgo.")
-    matcher: MatcherName = Field(description="Algoritmo usado: KMP o Rabin-Karp.")
+    matcher: MatcherName = Field(description="Algoritmo usado: KMP, Rabin-Karp o Aho-Corasick.")
     evidence: str = Field(description="Fragmento del evento que evidencia la coincidencia.")
     severity_base: Severity = Field(description="Severidad declarada por la regla.")
     llm_triage: LLMTriage | None = Field(

@@ -18,8 +18,10 @@ para reemplazar la evidencia.
 
 El proyecto implementa un motor de triaje que primero detecta amenazas de forma
 determinista. Las reglas se declaran en YAML y los patrones literales se buscan
-con algoritmos clásicos —Knuth-Morris-Pratt (KMP) y Rabin-Karp— para que cada
-hallazgo tenga una posición, una evidencia y un algoritmo reproducibles. Sobre
+con algoritmos clásicos —Knuth-Morris-Pratt (KMP), Rabin-Karp y Aho-Corasick—
+para que cada hallazgo tenga una posición, una evidencia y un algoritmo
+reproducibles. Aho-Corasick es el matcher principal cuando una regla agrupa
+varios patrones: construye un autómata y escanea el texto una sola vez. Sobre
 ese resultado, un proveedor de LLM propone una severidad, una justificación y un
 conjunto de citas del log. Nada de eso se acepta por confianza: un verificador
 determinista comprueba que cada cita exista literalmente en el evento citado y
@@ -35,10 +37,10 @@ principio a fin.
 
 ## Por qué es distinto
 
-- **Rigor algorítmico medible.** KMP y Rabin-Karp no se usan como decoración: se
-  implementan desde cero, se comparan contra una referencia y se someten a
-  pruebas de propiedades, diferenciales y benchmarks. Cada hallazgo declara qué
-  matcher lo encontró y se puede reproducir sobre el mismo texto.
+- **Rigor algorítmico medible.** KMP, Rabin-Karp y Aho-Corasick no se usan como
+  decoración: se implementan desde cero, se comparan entre sí contra un oráculo
+  y se someten a pruebas unitarias, diferenciales y benchmarks. Cada hallazgo
+  declara qué matcher lo encontró y se puede reproducir sobre el mismo texto.
 - **IA confiable por diseño.** El LLM propone, pero el verificador determinista
   decide. Las citas deben ser subcadenas literales del evento y el `event_id`
   debe existir. Las alucinaciones no se “corrigen” con otro prompt: se rechazan
@@ -92,7 +94,7 @@ El detalle de capas, flujo de datos y diagrama de secuencia está en
 | Python 3.12 + `uv` | Núcleo y gestión de dependencias | Ecosistema de IA y validación maduro; `uv` resuelve, instala y bloquea versiones con rapidez. |
 | FastAPI + Pydantic v2 | API y esquemas | Tipado, validación y OpenAPI automático; los modelos de dominio se reutilizan en la API. |
 | SQLite + SQLModel | Persistencia del MVP | Cero infraestructura, tipado sobre SQLAlchemy y migración futura sencilla a PostgreSQL. |
-| KMP + Rabin-Karp | Búsqueda de patrones | Fundamentados, comparables y explicables; permiten medir rigor algorítmico real. |
+| KMP + Rabin-Karp + Aho-Corasick | Búsqueda de patrones | Aho-Corasick escala a múltiples patrones; KMP y Rabin-Karp permiten comparar estrategias y medir rigor algorítmico real. |
 | pytest + Hypothesis + pytest-benchmark | Calidad y rendimiento | Unitarias, propiedades y mediciones reproducibles en una sola suite. |
 | Typer | CLI | Comandos tipados, ayuda clara y buena experiencia de desarrollo. |
 | Docker + Docker Compose | Reproducibilidad | API y frontend con el mismo entorno en cualquier máquina. |
@@ -108,7 +110,7 @@ El plan completo, con entregables y criterios de “done” por fase, está en
 
 Resumen:
 
-1. **Fase 1 — Núcleo algorítmico:** KMP, Rabin-Karp, pruebas y benchmarks.
+1. **Fase 1 — Núcleo algorítmico:** KMP, Rabin-Karp, Aho-Corasick, pruebas y benchmarks.
 2. **Fase 2 — Detección determinista:** reglas YAML, parser nginx, CLI `scan`.
 3. **Fase 3 — Triaje verificable:** proveedores LLM, verificador, políticas.
 4. **Fase 4 — API + Frontend:** endpoints reales, dashboard y hallazgos.
@@ -149,7 +151,8 @@ docker compose up --build
 En esta fase los comandos de la CLI son contratos documentados: `--help`
 funciona, pero `scan`, `triage`, `verify`, `report` y `bench` responden con
 `NotImplementedError` de forma deliberada. La API expone stubs que devuelven
-`{"status": "not_implemented"}`.
+`{"status": "not_implemented"}`. El benchmark comparativo de matchers se ejecuta
+con el script `benchmarks/bench_matchers.py`.
 
 > **Nota para Windows:** si la ruta del proyecto contiene caracteres no ASCII
 > (por ejemplo, `ñ`), el archivo `.pth` del *editable install* puede no
@@ -169,9 +172,16 @@ Comandos de calidad:
 make test      # pytest
 make lint      # ruff check
 make format    # ruff format + fixes
-make bench     # benchmarks (Fase 1)
+make bench     # benchmark comparativo (Fase 1)
 make up        # docker compose up --build
 make down      # docker compose down
+```
+
+El benchmark de matchers también puede ejecutarse directamente:
+
+```bash
+python benchmarks/bench_matchers.py          # matriz completa (10^3 a 10^6)
+python benchmarks/bench_matchers.py --quick  # solo 10^3 y 10^4
 ```
 
 ## Decisiones de arquitectura
@@ -189,7 +199,9 @@ También están el [modelo de amenazas](docs/threat-model.md) y la
 ## Estado del proyecto
 
 - [x] Estructura hexagonal, configuración, tooling y documentación base.
-- [ ] **Fase 1:** KMP, Rabin-Karp, pruebas unitarias, de propiedades y benchmarks.
+- [ ] **Fase 1 (en curso):** KMP, Rabin-Karp y Aho-Corasick implementados;
+  pruebas unitarias, diferenciales y benchmark listos. Faltan pruebas de
+  propiedades y mediciones documentadas.
 - [ ] **Fase 2:** reglas YAML, parser nginx, detector de firmas/frecuencia y CLI `scan`.
 - [ ] **Fase 3:** verificación de claims, políticas, proveedores OpenAI-compatible/Ollama/Mock.
 - [ ] **Fase 4:** API real y frontend con dashboard y listado de hallazgos.

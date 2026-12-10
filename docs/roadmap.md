@@ -7,35 +7,41 @@ cerrar cada fase.
 ## Estado actual
 
 - **Fase 1 en progreso.** Estructura hexagonal, configuración, contratos,
-  documentación, tooling y esqueleto de frontend completados. Faltan las
-  implementaciones de los matchers, las pruebas y los benchmarks.
+  documentación, tooling y esqueleto de frontend completados. Los tres matchers
+  están implementados con pruebas unitarias, diferenciales y un benchmark
+  comparativo. Faltan las pruebas de propiedades, el comando `bench` de la CLI
+  y la publicación de mediciones en `docs/benchmarks.md`.
 - Las fases 2–5 están planificadas y sin implementar.
 
 ## Fase 1 — Núcleo algorítmico
 
-**Objetivo:** implementar KMP y Rabin-Karp desde cero, demostrar su corrección y
-medir su comportamiento.
+**Objetivo:** implementar KMP, Rabin-Karp y Aho-Corasick desde cero, demostrar
+su corrección y medir su comportamiento.
 
 ### Entregables
 
-- [ ] `Match` y contrato `PatternMatcher` estables (firmas ya definidas).
-- [ ] `KMPMatcher.build_lps` y `KMPMatcher.search` con complejidad `O(n+m)`.
-- [ ] `RabinKarpMatcher.hash` y `RabinKarpMatcher.search` con rolling hash y
+- [x] `Match` y contrato `PatternMatcher` estables, con orden canónico y
+  tratamiento explícito de patrones vacíos y duplicados.
+- [x] `KMPMatcher.build_lps` y `KMPMatcher.search` con complejidad `O(n+m)`.
+- [x] `RabinKarpMatcher.hash` y `RabinKarpMatcher.search` con rolling hash y
   verificación de colisiones.
-- [ ] Pruebas unitarias: patrón vacío, texto vacío, coincidencia al inicio, al
+- [x] `AhoCorasickMatcher` con trie, enlaces de fallo y escaneo único del texto.
+- [x] Pruebas unitarias: patrón vacío, texto vacío, coincidencia al inicio, al
   final, solapada, repetida, Unicode y sin coincidencias.
 - [ ] Pruebas de propiedades con Hypothesis contra una referencia ingenua
   (`str.find` o búsqueda exhaustiva).
-- [ ] Pruebas diferenciales KMP vs Rabin-Karp sobre corpus generados.
-- [ ] Benchmarks iniciales con `pytest-benchmark` y documento de resultados.
+- [x] Pruebas diferenciales KMP vs Rabin-Karp vs Aho-Corasick sobre corpus
+  generados, incluido Rabin-Karp con colisiones forzadas.
+- [x] Benchmark comparativo en `benchmarks/bench_matchers.py` para 10^3–10^6
+  caracteres y 1, 10 y 50 patrones.
 - [ ] Comando `threat-triage bench` funcional con salida legible.
 - [ ] `docs/benchmarks.md` actualizado con mediciones reales.
 
 ### Done cuando
 
 - Todos los tests pasan en local y en CI.
-- KMP y Rabin-Karp devuelven exactamente las mismas coincidencias que la
-  referencia en los casos generados.
+- KMP, Rabin-Karp y Aho-Corasick devuelven exactamente las mismas
+  coincidencias que la referencia en los casos generados.
 - No queda ningún `NotImplementedError` en `domain/matchers/`.
 - Existe una tabla de benchmarks reproducible con entorno y commit.
 - La complejidad está documentada y contrastada con las mediciones.
@@ -136,8 +142,8 @@ hallazgos y decisiones.
 - [ ] Servidor MCP usando el SDK opcional, con herramientas de solo lectura:
   `list_findings`, `get_finding`, `verify_claim`, `get_metrics`.
 - [ ] Autenticación o restricción de acceso documentada para el servidor MCP.
-- [ ] Benchmarks comparativos KMP vs Rabin-Karp vs referencia, con resultados
-  reproducibles y análisis de escalado.
+- [ ] Benchmarks comparativos KMP vs Rabin-Karp vs Aho-Corasick vs referencia,
+  con resultados reproducibles y análisis de escalado.
 - [ ] Generador de datos sintéticos con mutantes (ofuscación, codificación,
   ruido benigno) y etiquetas de verdad.
 - [ ] Métricas de precisión, recall y falsos positivos sobre el corpus mutante.

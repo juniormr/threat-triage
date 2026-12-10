@@ -8,7 +8,12 @@ a la posición del prefijo más largo que sigue siendo compatible.
 
 from __future__ import annotations
 
-from threat_triage.domain.matchers.base import Match, PatternMatcher
+from threat_triage.domain.matchers.base import (
+    Match,
+    PatternMatcher,
+    normalize_patterns,
+    sort_matches,
+)
 
 
 class KMPMatcher(PatternMatcher):
@@ -34,16 +39,29 @@ class KMPMatcher(PatternMatcher):
         cuesta O(m) tiempo y O(m) espacio.
 
         Args:
-            pattern: Patrón no vacío para el que se calcula la tabla.
+            pattern: Patrón para el que se calcula la tabla. Si está vacío, la
+                tabla también está vacía.
 
         Returns:
             Lista de enteros de la misma longitud que ``pattern``.
-
-        Raises:
-            NotImplementedError: La implementación corresponde a la Fase 1.
         """
 
-        raise NotImplementedError("KMPMatcher.build_lps se implementará en la Fase 1.")
+        lps = [0] * len(pattern)
+        prefix_length = 0
+        index = 1
+
+        while index < len(pattern):
+            if pattern[index] == pattern[prefix_length]:
+                prefix_length += 1
+                lps[index] = prefix_length
+                index += 1
+            elif prefix_length:
+                prefix_length = lps[prefix_length - 1]
+            else:
+                lps[index] = 0
+                index += 1
+
+        return lps
 
     def search(self, text: str, patterns: list[str]) -> list[Match]:
         """Busca todos los patrones en ``text`` usando KMP.
@@ -53,7 +71,7 @@ class KMPMatcher(PatternMatcher):
         patrón (que retrocede según LPS). El coste total es O(n + m) por
         patrón y O(k * m) de memoria si se procesan k patrones en secuencia.
 
-        Deben reportarse coincidencias solapadas, por ejemplo ``"aa"`` en
+        Se reportan coincidencias solapadas, por ejemplo ``"aa"`` en
         ``"aaaa"`` produce tres coincidencias en las posiciones 0, 1 y 2.
 
         Args:
@@ -61,10 +79,36 @@ class KMPMatcher(PatternMatcher):
             patterns: Patrones literales, posiblemente solapados entre sí.
 
         Returns:
-            Coincidencias ordenadas por posición de inicio ascendente.
-
-        Raises:
-            NotImplementedError: La implementación corresponde a la Fase 1.
+            Coincidencias ordenadas por ``(start, end, pattern)``.
         """
 
-        raise NotImplementedError("KMPMatcher.search se implementará en la Fase 1.")
+        matches: list[Match] = []
+
+        for pattern in normalize_patterns(patterns):
+            pattern_length = len(pattern)
+            if pattern_length > len(text):
+                continue
+
+            lps = self.build_lps(pattern)
+            matched = 0
+
+            for index, char in enumerate(text):
+                while matched and char != pattern[matched]:
+                    matched = lps[matched - 1]
+
+                if char == pattern[matched]:
+                    matched += 1
+
+                if matched == pattern_length:
+                    start = index - pattern_length + 1
+                    matches.append(
+                        Match(
+                            pattern=pattern,
+                            start=start,
+                            end=index + 1,
+                            text=pattern,
+                        )
+                    )
+                    matched = lps[matched - 1]
+
+        return sort_matches(matches)

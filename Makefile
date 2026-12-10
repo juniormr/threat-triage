@@ -4,8 +4,12 @@
 # ---------------------------------------------------------------------------
 .PHONY: install dev test lint format bench up down clean
 
-install: ## Instala el proyecto y todas las dependencias (incluye extras).
-	uv sync --all-extras
+# Permite resolver el paquete desde src incluso si el editable install no se
+# resuelve (por ejemplo, en rutas de Windows con caracteres no ASCII).
+export PYTHONPATH := src
+
+install: ## Instala el proyecto y las dependencias de desarrollo.
+	uv sync --extra dev
 
 dev: ## Levanta la API con recarga automática.
 	uv run uvicorn threat_triage.interfaces.api:app --reload --port 8000
@@ -19,8 +23,8 @@ lint: ## Analiza el código con Ruff.
 format: ## Formatea el código con Ruff.
 	uv run ruff format .
 
-bench: ## Ejecuta los benchmarks registrados.
-	uv run pytest benchmarks --benchmark-only
+bench: ## Ejecuta el benchmark comparativo de matchers.
+	uv run python benchmarks/bench_matchers.py
 
 up: ## Construye y levanta API + frontend con Docker Compose.
 	docker compose up --build
