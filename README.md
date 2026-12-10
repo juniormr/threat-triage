@@ -1,6 +1,5 @@
 # Threat Triage — Motor de triaje de amenazas verificable
 
-![Estado: Fase 5 completada](https://img.shields.io/badge/estado-Fase%205%20completada-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/licencia-MIT-blue)
@@ -30,12 +29,11 @@ que el evento exista realmente.
 La decisión final la toma una política determinista y auditable. Si el LLM
 afirma que hay una amenaza crítica pero no aporta evidencia verificable, la
 propuesta no escala. Si las citas son válidas, la decisión queda registrada junto
-con el matcher, la regla, la evidencia y el razonamiento. El resultado es un
-sistema pensado para portafolio y estudio de caso: demuestra rigor algorítmico,
-diseño hexagonal y una arquitectura de IA que puede explicarse y auditarse de
-principio a fin.
+con el matcher, la regla, la evidencia y el razonamiento. El resultado es una
+herramienta open source: demuestra rigor algorítmico, diseño hexagonal y una
+arquitectura de IA que puede explicarse y auditarse de principio a fin.
 
-## Por qué es distinto
+## Características principales
 
 - **Rigor algorítmico medible.** KMP, Rabin-Karp y Aho-Corasick no se usan como
   decoración: se implementan desde cero, se comparan entre sí contra un oráculo
@@ -93,7 +91,7 @@ El detalle de capas, flujo de datos y diagrama de secuencia está en
 |---|---|---|
 | Python 3.12 + `uv` | Núcleo y gestión de dependencias | Ecosistema de IA y validación maduro; `uv` resuelve, instala y bloquea versiones con rapidez. |
 | FastAPI + Pydantic v2 | API y esquemas | Tipado, validación y OpenAPI automático; los modelos de dominio se reutilizan en la API. |
-| SQLite + SQLModel | Persistencia del MVP | Cero infraestructura, tipado sobre SQLAlchemy y migración futura sencilla a PostgreSQL. |
+| SQLite + SQLModel | Persistencia local | Cero infraestructura, tipado sobre SQLAlchemy y migración futura sencilla a PostgreSQL. |
 | KMP + Rabin-Karp + Aho-Corasick | Búsqueda de patrones | Aho-Corasick escala a múltiples patrones; KMP y Rabin-Karp permiten comparar estrategias y medir rigor algorítmico real. |
 | pytest + Hypothesis + pytest-benchmark | Calidad y rendimiento | Unitarias, propiedades y mediciones reproducibles en una sola suite. |
 | Typer | CLI | Comandos tipados, ayuda clara y buena experiencia de desarrollo. |
@@ -102,19 +100,6 @@ El detalle de capas, flujo de datos y diagrama de secuencia está en
 | Tailwind + shadcn/ui | Estilos y componentes | Sistema visual consistente sin ataduras a un framework de componentes pesado. |
 | TanStack Query + Zod | Datos y validación en cliente | Cacheo explícito del estado del servidor y contratos validados en tiempo de ejecución. |
 | MCP Python SDK 2.x | Integración con agentes | Expone el motor como herramientas stdio auditables para OpenCode y otros clientes MCP. |
-
-## Roadmap
-
-El plan completo, con entregables y criterios de “done” por fase, está en
-[docs/roadmap.md](docs/roadmap.md).
-
-Resumen:
-
-1. **Fase 1 — Núcleo algorítmico:** KMP, Rabin-Karp, Aho-Corasick, pruebas y benchmarks.
-2. **Fase 2 — Detección determinista:** reglas YAML, parser nginx, CLI `scan`.
-3. **Fase 3 — Triaje verificable:** proveedores LLM, verificador, políticas.
-4. **Fase 4 — API + Frontend:** endpoints reales, dashboard y hallazgos.
-5. **Fase 5 — MCP + benchmarks + mutantes:** servidor MCP, generador de mutantes y benchmarks finales.
 
 ## Cómo ejecutar
 
@@ -155,13 +140,10 @@ docker compose up --build
 
 `scan` y `triage` implementan el pipeline completo: ingesta nginx, carga de
 reglas YAML, detección con Aho-Corasick, salida JSON, triaje con proveedores
-LLM y verificación determinista de claims. `verify`, `report` y `bench` siguen
-respondiendo con `NotImplementedError` en la CLI; su funcionalidad equivalente
-está cubierta por la API, el dashboard y el script de benchmarks. La API FastAPI
-expone los endpoints de hallazgos, reglas, métricas y escaneo que consume el
-frontend React. Los benchmarks comparativos se ejecutan con
-`benchmarks/bench_matchers.py` y los resultados finales están en
-[docs/benchmarks.md](docs/benchmarks.md).
+LLM y verificación determinista de claims. La API FastAPI expone los endpoints
+de hallazgos, reglas, métricas y escaneo que consume el frontend React, y los
+benchmarks comparativos se ejecutan con `benchmarks/bench_matchers.py`; los
+resultados están en [docs/benchmarks.md](docs/benchmarks.md).
 
 > **Nota para Windows:** si la ruta del proyecto contiene caracteres no ASCII
 > (por ejemplo, `ñ`), el archivo `.pth` del *editable install* puede no
@@ -181,7 +163,7 @@ Comandos de calidad:
 make test      # pytest
 make lint      # ruff check
 make format    # ruff format + fixes
-make bench     # benchmark comparativo (Fase 1)
+make bench     # benchmark comparativo
 make up        # docker compose up --build
 make down      # docker compose down
 ```
@@ -193,9 +175,26 @@ python benchmarks/bench_matchers.py          # matriz completa (10^3 a 10^6)
 python benchmarks/bench_matchers.py --quick  # solo 10^3 y 10^4
 ```
 
+## Benchmarks
+
+El rendimiento de los tres matchers se mide con `benchmarks/bench_matchers.py`
+sobre textos de 10³ a 10⁶ caracteres y 1, 10 y 50 patrones. Los resultados
+completos, el entorno de medición y la metodología están en
+[docs/benchmarks.md](docs/benchmarks.md).
+
+| Texto | Patrones | KMP | Rabin-Karp | Aho-Corasick |
+|---:|---:|---:|---:|---:|
+| 10⁶ | 1 | 59.8 ms | 319.6 ms | 92.9 ms |
+| 10⁶ | 10 | 594.9 ms | 2 620.3 ms | 93.0 ms |
+| 10⁶ | 50 | 2 986.3 ms | 3 063.4 ms | 94.2 ms |
+
+Con un solo patrón KMP es el más rápido; con muchos patrones Aho-Corasick
+escanea el texto una sola vez y domina, manteniendo ≈ 10 MB/s frente a la caída
+de KMP y Rabin-Karp a ≈ 0.3 MB/s con 50 patrones.
+
 ## Integración con OpenCode (MCP)
 
-El proyecto ya no es solo una CLI y una API: también es una **herramienta MCP**
+Además de CLI y API, el proyecto es una **herramienta MCP**
 que otros agentes pueden descubrir y usar. El servidor
 [`src/threat_triage/adapters/mcp_server.py`](src/threat_triage/adapters/mcp_server.py)
 habla el protocolo por stdio y expone cinco herramientas auditables:
@@ -239,7 +238,7 @@ Comprueba la conexión con `opencode mcp list`. La guía completa de arranque,
 variables de entorno, aislamiento de rutas y solución de problemas está en
 [docs/mcp-usage.md](docs/mcp-usage.md).
 
-La Fase 5 añade además un generador de mutantes en
+El proyecto incluye además un generador de mutantes en
 [`tests/mutants/generator.py`](tests/mutants/generator.py). El test
 `tests/integration/test_mutants.py` genera 100 variantes de SQLi y 100 de XSS
 con URL encoding, variación de mayúsculas e inyección de comentarios, las pasa
@@ -258,20 +257,6 @@ Los ADR documentan el porqué de las decisiones estructurales:
 También están el [modelo de amenazas](docs/threat-model.md), la
 [metodología y resultados de benchmarks](docs/benchmarks.md) y la
 [guía de uso del servidor MCP](docs/mcp-usage.md).
-
-## Estado del proyecto
-
-- [x] Estructura hexagonal, configuración, tooling y documentación base.
-- [x] **Fase 1:** KMP, Rabin-Karp y Aho-Corasick implementados; pruebas
-  unitarias, diferenciales y benchmarks con resultados publicados.
-- [x] **Fase 2:** cargador YAML, parser nginx, detector de firmas, CLI `scan` y
-  datos sintéticos.
-- [x] **Fase 3:** verificación de claims, políticas deterministas y proveedores
-  OpenAI-compatible/Ollama/Mock; CLI `triage` funcional.
-- [x] **Fase 4:** API FastAPI, dashboard React, listado y detalle de hallazgos,
-  métricas y decisiones humanas.
-- [x] **Fase 5:** servidor MCP, generador de mutantes y benchmarks finales
-  documentados.
 
 ## Licencia
 

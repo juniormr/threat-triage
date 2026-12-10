@@ -204,5 +204,5 @@ intencional. La CLI y la API funcionan como esqueletos: `--help`, OpenAPI y
 endpoints de estado están disponibles; la lógica de negocio restante se
 implementará en las fases siguientes.
 
-Consulta [roadmap.md](roadmap.md) para el orden de implementación y los criterios
-de aceptación.
+La arquitectura y las decisiones estructurales se documentan en los ADR de
+`docs/adr/`, junto con sus criterios de aceptación.

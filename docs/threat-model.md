@@ -224,6 +224,5 @@ introduce código malicioso.
 
 ## Revisión
 
-Este modelo debe revisarse al finalizar cada fase del [roadmap](roadmap.md),
-especialmente antes de habilitar un proveedor remoto con datos que no sean
-sintéticos.
+Este modelo debe revisarse antes de habilitar un proveedor remoto con datos que
+no sean sintéticos y cada vez que cambie la superficie de exposición.
