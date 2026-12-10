@@ -47,12 +47,21 @@ def build_matcher(name: str) -> PatternMatcher:
     return factory()
 
 
-def build_llm_provider(name: str, model: str | None = None) -> LLMProvider:
+def build_llm_provider(
+    name: str,
+    model: str | None = None,
+    *,
+    base_url: str | None = None,
+    api_key: str | None = None,
+) -> LLMProvider:
     """Instancia el proveedor de triaje solicitado.
 
     Args:
         name: ``openai_compat``, ``ollama`` o ``mock``.
         model: Modelo que sobrescribe la configuración, si se indica.
+        base_url: Endpoint que sobrescribe la configuración, si se indica.
+        api_key: Clave que sobrescribe la configuración, si se indica. Una
+            cadena vacía se considera una clave ausente, no un fallback.
 
     Returns:
         Proveedor listo para usarse.
@@ -67,20 +76,25 @@ def build_llm_provider(name: str, model: str | None = None) -> LLMProvider:
     if normalized == LLMProviderName.MOCK.value:
         return MockProvider.demo()
 
+    resolved_model = model or settings.llm_model
+
     if normalized == LLMProviderName.OPENAI_COMPAT.value:
-        api_key = settings.llm_api_key.get_secret_value()
-        if not api_key:
+        resolved_key = (
+            api_key if api_key is not None else settings.llm_api_key.get_secret_value()
+        )
+        if not resolved_key.strip():
             raise ValueError(
-                "LLM_API_KEY no está configurada para el proveedor openai_compat."
+                "La API Key del proveedor LLM no está configurada. "
+                "Configúrala en Ajustes antes de ejecutar un escaneo."
             )
         return OpenAICompatProvider(
-            base_url=settings.llm_base_url,
-            api_key=api_key,
-            model=model or settings.llm_model,
+            base_url=base_url or settings.llm_base_url,
+            api_key=resolved_key,
+            model=resolved_model,
         )
 
     if normalized == LLMProviderName.OLLAMA.value:
-        return OllamaProvider(model=model or settings.llm_model)
+        return OllamaProvider(model=resolved_model)
 
     raise ValueError(f"Proveedor desconocido: {name}. Usa openai_compat, ollama o mock.")
 

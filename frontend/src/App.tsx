@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { FindingDetailPage } from "@/pages/FindingDetailPage";
 import { FindingsPage } from "@/pages/FindingsPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 
 function NotFoundPage() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="findings" element={<FindingsPage />} />
           <Route path="findings/:findingId" element={<FindingDetailPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

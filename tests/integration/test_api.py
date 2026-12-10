@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from threat_triage.adapters.llm.mock import MockProvider
 from threat_triage.domain.models import (
     Claim,
     Decision,
@@ -19,6 +20,10 @@ from threat_triage.domain.models import (
     Severity,
 )
 from threat_triage.interfaces.api import app, get_store
+from threat_triage.interfaces.runtime_config import (
+    get_runtime_config,
+    reset_runtime_config,
+)
 from threat_triage.interfaces.store import FindingStore
 
 RAW_LOG = (
@@ -96,9 +101,11 @@ def _finding() -> Finding:
 def client() -> Iterator[TestClient]:
     store = FindingStore.from_parts([_rule()], [_event()], [_finding()])
     app.dependency_overrides[get_store] = lambda: store
+    reset_runtime_config()
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    reset_runtime_config()
 
 
 def test_list_findings_combines_detection_and_triage(client: TestClient) -> None:
@@ -207,3 +214,123 @@ def test_scan_rejects_empty_upload(client: TestClient) -> None:
     )
 
     assert response.status_code == 400
+
+
+def test_config_endpoint_exposes_masked_api_key(client: TestClient) -> None:
+    get_runtime_config().update(
+        provider="openai_compat",
+        base_url="https://api.groq.com/openai/v1",
+        api_key="sk-secret-abcd1234",
+        model="llama-3.3-70b-versatile",
+    )
+
+    response = client.get("/api/config")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provider"] == "openai_compat"
+    assert payload["base_url"] == "https://api.groq.com/openai/v1"
+    assert payload["model"] == "llama-3.3-70b-versatile"
+    assert payload["api_key"] == "sk-...1234"
+    assert payload["has_api_key"] is True
+
+
+def test_config_update_changes_runtime_state(client: TestClient) -> None:
+    response = client.put(
+        "/api/config",
+        json={
+            "llm_provider": "openai_compat",
+            "llm_base_url": "https://api.groq.com/openai/v1",
+            "llm_api_key": "gsk_9876543210",
+            "llm_model": "llama-3.1-8b-instant",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["api_key"] == "gsk...3210"
+    assert payload["has_api_key"] is True
+
+    snapshot = get_runtime_config().snapshot()
+    assert snapshot.provider == "openai_compat"
+    assert snapshot.base_url == "https://api.groq.com/openai/v1"
+    assert snapshot.api_key == "gsk_9876543210"
+    assert snapshot.model == "llama-3.1-8b-instant"
+
+
+def test_config_update_preserves_omitted_api_key(client: TestClient) -> None:
+    get_runtime_config().update(api_key="sk-existing-1234")
+
+    response = client.put(
+        "/api/config",
+        json={
+            "llm_provider": "openai_compat",
+            "llm_base_url": "https://api.openai.com/v1",
+            "llm_model": "gpt-4o-mini",
+        },
+    )
+
+    assert response.status_code == 200
+    assert get_runtime_config().snapshot().api_key == "sk-existing-1234"
+
+
+def test_scan_uses_runtime_configuration(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    get_runtime_config().update(
+        provider="openai_compat",
+        base_url="https://api.groq.com/openai/v1",
+        api_key="sk-runtime-1234",
+        model="llama-3.3-70b-versatile",
+    )
+    captured: dict[str, str | None] = {}
+
+    def fake_build_llm_provider(
+        name: str,
+        model: str | None = None,
+        *,
+        base_url: str | None = None,
+        api_key: str | None = None,
+    ) -> MockProvider:
+        captured.update(
+            {
+                "name": name,
+                "model": model,
+                "base_url": base_url,
+                "api_key": api_key,
+            }
+        )
+        return MockProvider.demo()
+
+    monkeypatch.setattr(
+        "threat_triage.interfaces.api.build_llm_provider",
+        fake_build_llm_provider,
+    )
+
+    response = client.post(
+        "/api/scan",
+        files={"file": ("access.log", RAW_LOG.encode(), "text/plain")},
+        data={"matcher": "aho_corasick"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert captured == {
+        "name": "openai_compat",
+        "model": "llama-3.3-70b-versatile",
+        "base_url": "https://api.groq.com/openai/v1",
+        "api_key": "sk-runtime-1234",
+    }
+
+
+def test_scan_requires_api_key_from_settings(client: TestClient) -> None:
+    get_runtime_config().update(provider="openai_compat", api_key="")
+
+    response = client.post(
+        "/api/scan",
+        files={"file": ("access.log", RAW_LOG.encode(), "text/plain")},
+        data={"matcher": "aho_corasick"},
+    )
+
+    assert response.status_code == 400
+    assert "Ajustes" in response.json()["detail"]

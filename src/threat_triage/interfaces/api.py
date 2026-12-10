@@ -21,7 +21,6 @@ from threat_triage.adapters.parsers.nginx import NginxParser
 from threat_triage.application.detect import DetectService
 from threat_triage.application.ingest import IngestService
 from threat_triage.application.triage import TriageService
-from threat_triage.config import get_settings
 from threat_triage.domain.detectors.signature import SignatureDetector
 from threat_triage.domain.models import (
     Decision,
@@ -33,6 +32,10 @@ from threat_triage.domain.models import (
 )
 from threat_triage.domain.verifier import ClaimVerifier
 from threat_triage.interfaces.factories import build_llm_provider, build_matcher
+from threat_triage.interfaces.runtime_config import (
+    LLMRuntimeConfig,
+    get_runtime_config,
+)
 from threat_triage.interfaces.store import (
     FindingRecord,
     FindingStore,
@@ -180,11 +183,36 @@ class ScanSummary(BaseModel):
 
 
 class PublicConfig(BaseModel):
-    """Configuración pública del motor, sin secretos."""
+    """Configuración pública del motor, con la API Key enmascarada."""
 
     provider: str
     model: str
     base_url: str
+    api_key: str
+    has_api_key: bool
+
+    @classmethod
+    def from_runtime(cls, config: LLMRuntimeConfig) -> PublicConfig:
+        return cls(
+            provider=config.provider,
+            model=config.model,
+            base_url=config.base_url,
+            api_key=config.masked_api_key,
+            has_api_key=config.has_api_key,
+        )
+
+
+class ConfigUpdateRequest(BaseModel):
+    """Cambios de configuración enviados desde la pantalla de Ajustes.
+
+    Los campos usan el prefijo ``llm_`` para reflejar las variables de
+    entorno. Los campos omitidos conservan su valor actual.
+    """
+
+    llm_provider: Literal["openai_compat", "ollama", "mock"] | None = None
+    llm_base_url: str | None = Field(default=None, max_length=500)
+    llm_api_key: str | None = Field(default=None, max_length=500)
+    llm_model: str | None = Field(default=None, max_length=200)
 
 
 findings_router = APIRouter(prefix="/api/findings", tags=["findings"])
@@ -264,21 +292,42 @@ def list_rules(
 
 @config_router.get("", response_model=PublicConfig)
 def get_public_config() -> PublicConfig:
-    """Expone la configuración no sensible del proveedor activo."""
+    """Expone la configuración efectiva con la API Key enmascarada."""
 
-    settings = get_settings()
-    return PublicConfig(
-        provider=settings.llm_provider.value,
-        model=settings.llm_model,
-        base_url=settings.llm_base_url,
+    return PublicConfig.from_runtime(get_runtime_config().snapshot())
+
+
+@config_router.put("", response_model=PublicConfig)
+def update_public_config(request: ConfigUpdateRequest) -> PublicConfig:
+    """Actualiza el proveedor LLM en memoria sin reiniciar el proceso."""
+
+    snapshot = get_runtime_config().update(
+        provider=request.llm_provider,
+        base_url=(
+            request.llm_base_url.strip()
+            if request.llm_base_url is not None
+            else None
+        ),
+        api_key=(
+            request.llm_api_key.strip()
+            if request.llm_api_key is not None
+            else None
+        ),
+        model=(
+            request.llm_model.strip() if request.llm_model is not None else None
+        ),
     )
+    return PublicConfig.from_runtime(snapshot)
 
 
 @scan_router.post("", response_model=ScanSummary)
 async def start_scan(
     store: Annotated[FindingStore, Depends(get_store)],
     file: Annotated[UploadFile, File(description="Log nginx en formato combinado.")],
-    provider: Annotated[str, Form(description="Proveedor de triaje.")] = "mock",
+    provider: Annotated[
+        str | None,
+        Form(description="Proveedor de triaje; si se omite, usa la configuración actual."),
+    ] = None,
     matcher: Annotated[str, Form(description="Algoritmo de búsqueda.")] = "aho_corasick",
 ) -> ScanSummary:
     """Ejecuta ingesta, detección y triaje sobre un log subido."""
@@ -299,10 +348,18 @@ async def start_scan(
             detail="No se pudo parsear ningún evento nginx válido.",
         )
 
+    runtime_config = get_runtime_config().snapshot()
+    resolved_provider = provider or runtime_config.provider
+
     try:
         detector = SignatureDetector(store.rules, matcher=build_matcher(matcher))
         findings = DetectService(detector).detect(events)
-        llm = build_llm_provider(provider)
+        llm = build_llm_provider(
+            resolved_provider,
+            runtime_config.model,
+            base_url=runtime_config.base_url,
+            api_key=runtime_config.api_key,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

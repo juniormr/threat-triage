@@ -112,6 +112,25 @@ export const decisionRequestSchema = z.object({
 });
 export type DecisionRequest = z.infer<typeof decisionRequestSchema>;
 
+/** Configuración efectiva del proveedor LLM (API Key enmascarada). */
+export const configSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  base_url: z.string(),
+  api_key: z.string(),
+  has_api_key: z.boolean(),
+});
+export type Config = z.infer<typeof configSchema>;
+
+/** Cambios enviados a `PUT /api/config`; la API Key es opcional. */
+export const configUpdateSchema = z.object({
+  llm_provider: z.string().min(1),
+  llm_base_url: z.string(),
+  llm_model: z.string(),
+  llm_api_key: z.string().optional(),
+});
+export type ConfigUpdate = z.infer<typeof configUpdateSchema>;
+
 /** Resumen devuelto por la subida de un log. */
 export const scanSummarySchema = z.object({
   filename: z.string(),

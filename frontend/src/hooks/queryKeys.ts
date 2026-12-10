@@ -4,4 +4,5 @@ export const queryKeys = {
   findingsList: (severity?: string) => ["findings", "list", severity ?? "all"] as const,
   findingDetail: (id: string) => ["findings", "detail", id] as const,
   metrics: ["metrics", "summary"] as const,
+  config: ["config"] as const,
 };

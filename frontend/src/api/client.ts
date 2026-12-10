@@ -1,11 +1,14 @@
 import { z } from "zod";
 
 import {
+  configSchema,
+  configUpdateSchema,
   decisionRequestSchema,
   findingDetailSchema,
   findingSummarySchema,
   metricsSummarySchema,
   scanSummarySchema,
+  type ConfigUpdate,
   type DecisionAction,
 } from "./schemas";
 
@@ -115,10 +118,21 @@ export function submitDecision(
   );
 }
 
-export function uploadScan(file: File, provider = "mock") {
+export function fetchConfig() {
+  return apiRequest("/config", configSchema);
+}
+
+export function updateConfig(payload: ConfigUpdate) {
+  const body = configUpdateSchema.parse(payload);
+  return apiRequest("/config", configSchema, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export function uploadScan(file: File) {
   const form = new FormData();
   form.append("file", file);
-  form.append("provider", provider);
   form.append("matcher", "aho_corasick");
   return apiRequest("/scan", scanSummarySchema, {
     method: "POST",

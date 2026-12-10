@@ -2,6 +2,7 @@ import {
   Activity,
   LayoutDashboard,
   ListChecks,
+  Settings2,
   ShieldCheck,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 const navigation = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/findings", label: "Hallazgos", icon: ListChecks, end: false },
+  { to: "/settings", label: "Configuración", icon: Settings2, end: false },
 ];
 
 function NavigationLinks({ compact = false }: { compact?: boolean }) {

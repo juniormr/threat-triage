@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  fetchConfig,
   fetchFinding,
   fetchFindings,
   fetchMetrics,
   submitDecision,
+  updateConfig,
   uploadScan,
 } from "./client";
-import type { DecisionAction } from "./schemas";
+import type { ConfigUpdate, DecisionAction } from "./schemas";
 import { queryKeys } from "@/hooks/queryKeys";
 
 /** Obtiene las métricas agregadas del dashboard. */
@@ -59,6 +61,26 @@ export function useScan() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
       void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+    },
+  });
+}
+
+/** Obtiene la configuración efectiva del proveedor LLM. */
+export function useConfig() {
+  return useQuery({
+    queryKey: queryKeys.config,
+    queryFn: fetchConfig,
+  });
+}
+
+/** Guarda la configuración en memoria del backend sin reiniciar el servidor. */
+export function useUpdateConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ConfigUpdate) => updateConfig(payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.config, data);
     },
   });
 }

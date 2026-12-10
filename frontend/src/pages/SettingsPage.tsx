@@ -1,0 +1,309 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, KeyRound, Save, SlidersHorizontal, XCircle } from "lucide-react";
+
+import { useConfig, useUpdateConfig } from "@/api/queries";
+import type { Config, ConfigUpdate } from "@/api/schemas";
+import { ErrorState, LoadingState } from "@/components/feedback";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+type Preset = "openai" | "groq" | "mock";
+
+const PRESETS: Record<Preset, { provider: string; baseUrl: string; model: string }> = {
+  openai: {
+    provider: "openai_compat",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+  },
+  groq: {
+    provider: "openai_compat",
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "llama-3.3-70b-versatile",
+  },
+  mock: {
+    provider: "mock",
+    baseUrl: "",
+    model: "mock",
+  },
+};
+
+const PRESET_OPTIONS: Array<{ value: Preset; label: string }> = [
+  { value: "openai", label: "OpenAI" },
+  { value: "groq", label: "Groq" },
+  { value: "mock", label: "Mock" },
+];
+
+const inputClassName =
+  "h-10 w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-600 focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50";
+
+function presetFromConfig(config: Config): Preset {
+  if (config.provider === "mock") {
+    return "mock";
+  }
+  if (config.base_url.includes("groq")) {
+    return "groq";
+  }
+  return "openai";
+}
+
+type Feedback = { type: "success" | "error"; message: string };
+
+export function SettingsPage() {
+  const config = useConfig();
+  const updateConfig = useUpdateConfig();
+
+  const [preset, setPreset] = useState<Preset>("openai");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [model, setModel] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  useEffect(() => {
+    if (!config.data) {
+      return;
+    }
+    setPreset(presetFromConfig(config.data));
+    setBaseUrl(config.data.base_url);
+    setModel(config.data.model);
+    setApiKey("");
+  }, [config.data]);
+
+  function handlePresetChange(next: Preset) {
+    const defaults = PRESETS[next];
+    setPreset(next);
+    setBaseUrl(defaults.baseUrl);
+    setModel(defaults.model);
+    setFeedback(null);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+
+    const payload: ConfigUpdate = {
+      llm_provider: PRESETS[preset].provider,
+      llm_base_url: baseUrl.trim(),
+      llm_model: model.trim(),
+    };
+
+    if (apiKey.trim()) {
+      payload.llm_api_key = apiKey.trim();
+    }
+
+    updateConfig.mutate(payload, {
+      onSuccess: () => {
+        setApiKey("");
+        setFeedback({
+          type: "success",
+          message: "Configuración guardada. El próximo escaneo usará estos valores.",
+        });
+      },
+      onError: (error) => {
+        setFeedback({
+          type: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "No se pudo guardar la configuración.",
+        });
+      },
+    });
+  }
+
+  if (config.isPending) {
+    return <LoadingState label="Cargando configuración del proveedor…" />;
+  }
+
+  if (config.isError) {
+    return <ErrorState message={config.error.message} />;
+  }
+
+  const isMock = preset === "mock";
+  const current = config.data;
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-400">
+          Threat Triage
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+          Configuración
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+          Elige el proveedor del triaje y guarda sus credenciales. Los cambios se
+          aplican en memoria al instante, sin reiniciar el servidor.
+        </p>
+      </header>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-cyan-400" />
+              <CardTitle>Proveedor LLM</CardTitle>
+            </div>
+            <CardDescription>
+              OpenAI y Groq usan el adaptador compatible con OpenAI. Mock permite
+              probar el flujo sin red ni credenciales.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-5" onSubmit={handleSubmit}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="space-y-2 sm:col-span-2">
+                  <span className="text-xs font-medium text-slate-300">
+                    Proveedor
+                  </span>
+                  <select
+                    className={inputClassName}
+                    value={preset}
+                    onChange={(event) =>
+                      handlePresetChange(event.target.value as Preset)
+                    }
+                  >
+                    {PRESET_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-2">
+                  <span className="text-xs font-medium text-slate-300">
+                    URL Base
+                  </span>
+                  <input
+                    className={inputClassName}
+                    type="text"
+                    value={baseUrl}
+                    onChange={(event) => setBaseUrl(event.target.value)}
+                    placeholder="https://api.openai.com/v1"
+                    disabled={isMock}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </label>
+
+                <label className="space-y-2">
+                  <span className="text-xs font-medium text-slate-300">
+                    Modelo
+                  </span>
+                  <input
+                    className={inputClassName}
+                    type="text"
+                    value={model}
+                    onChange={(event) => setModel(event.target.value)}
+                    placeholder="gpt-4o-mini"
+                    disabled={isMock}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </label>
+
+                <label className="space-y-2 sm:col-span-2">
+                  <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <KeyRound className="h-3.5 w-3.5 text-slate-500" />
+                    API Key
+                  </span>
+                  <input
+                    className={inputClassName}
+                    type="password"
+                    value={apiKey}
+                    onChange={(event) => setApiKey(event.target.value)}
+                    placeholder={
+                      current.has_api_key
+                        ? `Configurada (${current.api_key})`
+                        : "sk-..."
+                    }
+                    disabled={isMock}
+                    autoComplete="new-password"
+                  />
+                  <span className="block text-[11px] leading-4 text-slate-500">
+                    {current.has_api_key
+                      ? "Déjala en blanco para conservar la clave actual."
+                      : "La clave se guarda solo en la memoria del backend."}
+                  </span>
+                </label>
+              </div>
+
+              {feedback ? (
+                <div
+                  role={feedback.type === "error" ? "alert" : "status"}
+                  aria-live="polite"
+                  className={cn(
+                    "flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm",
+                    feedback.type === "success"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                      : "border-red-500/30 bg-red-500/10 text-red-200",
+                  )}
+                >
+                  {feedback.type === "success" ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  ) : (
+                    <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  )}
+                  {feedback.message}
+                </div>
+              ) : null}
+
+              <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+                <Button type="submit" disabled={updateConfig.isPending}>
+                  <Save className="h-4 w-4" />
+                  {updateConfig.isPending ? "Guardando…" : "Guardar configuración"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>Estado actual</CardTitle>
+            <CardDescription>
+              Valores que usará el backend en el próximo escaneo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-500">Proveedor</span>
+              <span className="font-mono text-xs text-slate-200">
+                {current.provider}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-500">Modelo</span>
+              <span className="font-mono text-xs text-slate-200">
+                {current.model || "—"}
+              </span>
+            </div>
+            <div className="space-y-1">
+              <span className="text-xs text-slate-500">URL Base</span>
+              <p className="break-all font-mono text-[11px] leading-5 text-slate-300">
+                {current.base_url || "—"}
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
+              <span className="text-xs text-slate-500">API Key</span>
+              <span className="font-mono text-xs text-slate-200">
+                {current.has_api_key ? current.api_key : "No configurada"}
+              </span>
+            </div>
+            <p className="text-[11px] leading-5 text-slate-500">
+              Si la API Key está vacía y eliges OpenAI o Groq, el escaneo
+              responderá 400 hasta que configures una clave.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
