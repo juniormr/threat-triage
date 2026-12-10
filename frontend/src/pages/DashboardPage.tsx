@@ -52,7 +52,7 @@ export function DashboardPage() {
   const pageHeader = (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-600 dark:text-cyan-400">
+        <p className="text-xs font-medium uppercase tracking-[0.24em] text-primary">
           Threat Triage
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -77,7 +77,7 @@ export function DashboardPage() {
           <ScanUpload />
         </div>
         {clearData.error ? (
-          <p className="max-w-sm text-right text-xs leading-4 text-red-600 dark:text-red-300">
+          <p className="max-w-sm text-right text-xs leading-4 text-red-600 dark:text-red-400">
             {clearData.error instanceof Error
               ? clearData.error.message
               : "No se pudieron limpiar los datos."}
@@ -144,7 +144,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <AlarmClock className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+              <AlarmClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <CardTitle>Integridad de la evidencia</CardTitle>
             </div>
             <CardDescription>
@@ -154,14 +154,14 @@ export function DashboardPage() {
           <CardContent className="space-y-5">
             <div>
               <div className="flex items-end justify-between">
-                <span className="text-3xl font-semibold text-foreground">
+                <span className="text-3xl font-semibold tabular-nums text-foreground">
                   {formatRatio(data.claims_verified, totalClaims)}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   {data.claims_verified} de {totalClaims} claims
                 </span>
               </div>
-              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-muted">
+              <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className="bg-emerald-500"
                   style={{
@@ -177,28 +177,28 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 border-t border-border pt-4">
+            <div className="grid grid-cols-3 gap-3 border-t border-dashed border-border pt-4">
               <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                   Escalados
                 </p>
-                <p className="mt-1 text-lg font-semibold text-red-600 dark:text-red-300">
+                <p className="mt-1 text-lg font-semibold tabular-nums text-red-600 dark:text-red-400">
                   {data.by_decision.escalated ?? 0}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                   Pendientes
                 </p>
-                <p className="mt-1 text-lg font-semibold text-amber-600 dark:text-amber-300">
+                <p className="mt-1 text-lg font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                   {data.by_decision.pending ?? 0}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                   Falsos positivos
                 </p>
-                <p className="mt-1 text-lg font-semibold text-emerald-600 dark:text-emerald-300">
+                <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {data.by_decision.false_positive ?? 0}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function DashboardPage() {
           </div>
           <Link
             to="/findings"
-            className="text-xs font-medium text-cyan-700 hover:text-cyan-600 dark:text-cyan-300 dark:hover:text-cyan-200"
+            className="text-xs font-medium text-primary hover:text-primary/80"
           >
             Ver todos →
           </Link>
@@ -233,12 +233,12 @@ export function DashboardPage() {
               description="Ejecuta `scan` o sube un log nginx desde el botón Analizar log para poblar el dashboard."
             />
           ) : (
-            <div className="divide-y divide-border/80">
+            <div className="divide-y divide-border">
               {recent.map((finding) => (
                 <Link
                   key={finding.id}
                   to={`/findings/${encodeURIComponent(finding.id)}`}
-                  className="flex flex-col gap-2 py-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                  className="flex flex-col gap-2 py-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:px-2"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">

@@ -50,11 +50,11 @@ export function WorkflowStepper() {
                 key={step.title}
                 className="relative flex gap-3 rounded-lg border border-border bg-muted/30 p-3"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Paso {index + 1}
                   </p>
                   <p className="mt-0.5 text-sm font-medium text-foreground">

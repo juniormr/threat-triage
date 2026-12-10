@@ -64,18 +64,18 @@ export function ScanUpload() {
       </Button>
       {scan.data ? (
         <div className="max-w-sm space-y-1 text-right text-xs leading-5">
-          <p className="text-emerald-700 dark:text-emerald-300">
+          <p className="text-emerald-600 dark:text-emerald-400">
             {scan.data.filename}: {scan.data.events_processed} eventos,{" "}
             {scan.data.findings_detected} hallazgos, {scan.data.claims_verified}{" "}
             claims verificados y {scan.data.claims_rejected} rechazados.
           </p>
           {scan.data.warning ? (
-            <p className="text-amber-700 dark:text-amber-300">{scan.data.warning}</p>
+            <p className="text-amber-600 dark:text-amber-400">{scan.data.warning}</p>
           ) : null}
         </div>
       ) : null}
       {errorMessage ? (
-        <p className="max-w-sm text-right text-xs leading-5 text-red-600 dark:text-red-300">
+        <p className="max-w-sm text-right text-xs leading-5 text-red-600 dark:text-red-400">
           {errorMessage}
         </p>
       ) : null}

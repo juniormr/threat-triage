@@ -48,7 +48,7 @@ const PRESET_OPTIONS: Array<{ value: Preset; label: string }> = [
 ];
 
 const inputClassName =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-cyan-500/70 focus:ring-2 focus:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/60 dark:placeholder:text-slate-500";
+  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50";
 
 function presetFromConfig(config: Config): Preset {
   if (config.provider === "mock") {
@@ -144,7 +144,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-600 dark:text-cyan-400">
+        <p className="text-xs font-medium uppercase tracking-[0.24em] text-primary">
           Threat Triage
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -160,7 +160,7 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+              <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <CardTitle>Proveedor LLM</CardTitle>
             </div>
             <CardDescription>
@@ -173,7 +173,7 @@ export function SettingsPage() {
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className="space-y-2 sm:col-span-2">
-                  <span className="text-xs font-medium text-foreground/80">
+                  <span className="text-xs font-medium text-foreground/90">
                     Proveedor
                   </span>
                   <select
@@ -190,7 +190,7 @@ export function SettingsPage() {
                     ))}
                   </select>
                   {isMock ? (
-                    <span className="block text-[11px] leading-4 text-cyan-700 dark:text-cyan-300/80">
+                    <span className="block text-[11px] leading-4 text-primary">
                       Simula un LLM para probar el flujo sin gastar tokens ni
                       requerir API Key.
                     </span>
@@ -198,7 +198,7 @@ export function SettingsPage() {
                 </label>
 
                 <label className="space-y-2">
-                  <span className="text-xs font-medium text-foreground/80">
+                  <span className="text-xs font-medium text-foreground/90">
                     URL Base
                   </span>
                   <input
@@ -214,7 +214,7 @@ export function SettingsPage() {
                 </label>
 
                 <label className="space-y-2">
-                  <span className="text-xs font-medium text-foreground/80">
+                  <span className="text-xs font-medium text-foreground/90">
                     Modelo
                   </span>
                   {isOpenRouter ? (
@@ -251,7 +251,7 @@ export function SettingsPage() {
                 </label>
 
                 <label className="space-y-2 sm:col-span-2">
-                  <span className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                  <span className="flex items-center gap-2 text-xs font-medium text-foreground/90">
                     <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
                     API Key
                   </span>
@@ -283,8 +283,8 @@ export function SettingsPage() {
                   className={cn(
                     "flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm",
                     feedback.type === "success"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"
-                      : "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-200",
+                      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400",
                   )}
                 >
                   {feedback.type === "success" ? (
@@ -296,7 +296,7 @@ export function SettingsPage() {
                 </div>
               ) : null}
 
-              <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-dashed border-border pt-4">
                 <Button type="submit" disabled={updateConfig.isPending}>
                   <Save className="h-4 w-4" />
                   {updateConfig.isPending ? "Guardando…" : "Guardar configuración"}
@@ -314,28 +314,28 @@ export function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <dl className="space-y-3 text-sm">
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+            <dl className="divide-y divide-dashed divide-border text-sm">
+              <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
                 <dt className="text-sm text-muted-foreground">Proveedor</dt>
-                <dd className="break-all text-right font-mono text-sm text-foreground">
+                <dd className="break-all text-right font-mono text-sm text-foreground/90">
                   {current.provider || "—"}
                 </dd>
               </div>
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+              <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-sm text-muted-foreground">Modelo</dt>
-                <dd className="break-all text-right font-mono text-sm text-foreground">
+                <dd className="break-all text-right font-mono text-sm text-foreground/90">
                   {current.model || "—"}
                 </dd>
               </div>
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+              <div className="flex items-start justify-between gap-3 py-3">
                 <dt className="pt-0.5 text-sm text-muted-foreground">URL Base</dt>
-                <dd className="break-all text-right font-mono text-sm leading-5 text-foreground">
+                <dd className="break-all text-right font-mono text-sm leading-5 text-foreground/90">
                   {current.base_url || "—"}
                 </dd>
               </div>
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border pt-3">
+              <div className="flex items-center justify-between gap-3 py-3 last:pb-0">
                 <dt className="text-sm text-muted-foreground">API Key</dt>
-                <dd className="break-all text-right font-mono text-sm text-foreground">
+                <dd className="break-all text-right font-mono text-sm text-foreground/90">
                   {current.has_api_key ? current.api_key : "No configurada"}
                 </dd>
               </div>

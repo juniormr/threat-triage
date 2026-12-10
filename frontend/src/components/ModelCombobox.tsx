@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const triggerClassName =
-  "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-cyan-500/70 focus-visible:ring-2 focus-visible:ring-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/60";
+  "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm outline-none transition-colors focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50";
 
 interface ModelComboboxProps {
   value: string;
@@ -87,7 +87,7 @@ export function ModelCombobox({
             {value || placeholder}
           </span>
           {isLoading ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-600 dark:text-cyan-400" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
           ) : (
             <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
@@ -95,7 +95,7 @@ export function ModelCombobox({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] border-border bg-popover p-0 text-popover-foreground shadow-xl"
+        className="w-[var(--radix-popover-trigger-width)] border-border bg-popover p-0 text-popover-foreground shadow-lg"
       >
         <Command className="bg-popover text-popover-foreground [&_[cmdk-input-wrapper]]:border-border">
           <CommandInput
@@ -125,7 +125,7 @@ export function ModelCombobox({
                 >
                   <Check
                     className={cn(
-                      "h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400",
+                      "h-4 w-4 shrink-0 text-primary",
                       value === option.id ? "opacity-100" : "opacity-0",
                     )}
                   />
@@ -153,10 +153,10 @@ export function ModelCombobox({
                   onSelect={() => selectModel(trimmedQuery)}
                   className="data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
                 >
-                  <Plus className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                  <Plus className="h-4 w-4 text-primary" />
                   <span className="truncate">
                     Usar{" "}
-                    <span className="font-mono text-cyan-700 dark:text-cyan-300">
+                    <span className="font-mono text-primary">
                       {trimmedQuery}
                     </span>
                   </span>

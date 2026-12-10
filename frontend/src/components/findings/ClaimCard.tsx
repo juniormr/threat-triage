@@ -16,8 +16,8 @@ export function ClaimCard({ claim, index }: ClaimCardProps) {
       className={cn(
         "rounded-lg border p-4",
         claim.verified
-          ? "border-emerald-500/25 bg-emerald-500/[0.04]"
-          : "border-red-500/25 bg-red-500/[0.04]",
+          ? "border-emerald-500/20 bg-emerald-500/[0.04]"
+          : "border-red-500/20 bg-red-500/[0.04]",
       )}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -37,17 +37,19 @@ export function ClaimCard({ claim, index }: ClaimCardProps) {
         </span>
       </header>
 
-      <blockquote className="mt-3 flex gap-2 rounded-md border border-border/70 bg-muted/40 p-3">
+      <blockquote className="mt-3 flex gap-2 rounded-md border border-border bg-muted/40 p-3">
         <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <code className="break-all font-mono text-xs leading-5 text-foreground">{claim.quote}</code>
+        <code className="break-all font-mono text-xs leading-5 text-foreground/90">
+          {claim.quote}
+        </code>
       </blockquote>
 
       <p
         className={cn(
           "mt-2.5 flex items-start gap-1.5 text-xs leading-5",
           claim.verified
-            ? "text-emerald-700 dark:text-emerald-300/90"
-            : "text-red-700 dark:text-red-300/90",
+            ? "text-emerald-600 dark:text-emerald-400"
+            : "text-red-600 dark:text-red-400",
         )}
       >
         {claim.verified ? (

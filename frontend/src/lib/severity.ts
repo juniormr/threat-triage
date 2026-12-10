@@ -8,7 +8,6 @@ interface SeverityMeta {
   shortLabel: string;
   badge: BadgeProps["variant"];
   bar: string;
-  text: string;
   dot: string;
 }
 
@@ -18,7 +17,6 @@ export const severityMeta: Record<Severity, SeverityMeta> = {
     shortLabel: "Crítica",
     badge: "critical",
     bar: "bg-red-500",
-    text: "text-red-300",
     dot: "bg-red-400",
   },
   high: {
@@ -26,7 +24,6 @@ export const severityMeta: Record<Severity, SeverityMeta> = {
     shortLabel: "Alta",
     badge: "high",
     bar: "bg-orange-500",
-    text: "text-orange-300",
     dot: "bg-orange-400",
   },
   medium: {
@@ -34,7 +31,6 @@ export const severityMeta: Record<Severity, SeverityMeta> = {
     shortLabel: "Media",
     badge: "warning",
     bar: "bg-amber-400",
-    text: "text-amber-300",
     dot: "bg-amber-400",
   },
   low: {
@@ -42,7 +38,6 @@ export const severityMeta: Record<Severity, SeverityMeta> = {
     shortLabel: "Baja",
     badge: "success",
     bar: "bg-emerald-500",
-    text: "text-emerald-300",
     dot: "bg-emerald-400",
   },
 };

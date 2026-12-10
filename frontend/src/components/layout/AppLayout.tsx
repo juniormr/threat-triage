@@ -27,10 +27,10 @@ function NavigationLinks({ compact = false }: { compact?: boolean }) {
           end={item.end}
           className={({ isActive }) =>
             cn(
-              "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
               isActive
-                ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-primary/20 bg-primary/10 text-primary"
+                : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground",
             )
           }
         >
@@ -47,12 +47,12 @@ function Brand({ compact = false }: { compact?: boolean }) {
     <div className="flex items-center gap-3">
       <span
         className={cn(
-          "flex items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950",
+          "flex items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary",
           compact ? "h-8 w-8" : "h-9 w-9",
         )}
       >
         <ShieldCheck
-          className={compact ? "h-4 w-4" : "h-5 w-5"}
+          className={compact ? "h-4 w-4" : "h-[18px] w-[18px]"}
           aria-hidden="true"
         />
       </span>
@@ -75,9 +75,9 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 export function AppLayout() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="dot-grid min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen w-full max-w-[1500px]">
-        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-card/40 px-4 py-6 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-card/50 px-4 py-6 backdrop-blur-sm lg:flex scrollbar-thin">
           <Brand />
 
           <div className="mt-8">
@@ -91,8 +91,8 @@ export function AppLayout() {
             <RecentScans />
           </div>
 
-          <div className="mt-auto rounded-lg border border-border bg-muted/40 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <div className="mt-auto rounded-lg border border-border bg-card/60 p-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Evidencia literal
             </div>
@@ -107,7 +107,7 @@ export function AppLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-border bg-background/85 px-4 py-3 backdrop-blur sm:px-6 lg:px-10">
+          <header className="sticky top-0 z-50 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-10">
             <div className="flex items-center justify-between gap-4">
               <div className="lg:hidden">
                 <Brand compact />

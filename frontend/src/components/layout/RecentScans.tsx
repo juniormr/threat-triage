@@ -32,7 +32,7 @@ export function RecentScans() {
       {history.isPending ? (
         <p className="px-3 text-xs text-muted-foreground">Cargando historial…</p>
       ) : history.isError ? (
-        <p className="px-3 text-xs leading-5 text-red-600 dark:text-red-300/80">
+        <p className="px-3 text-xs leading-5 text-red-600 dark:text-red-400">
           No se pudo cargar el historial.
         </p>
       ) : scans.length === 0 ? (
@@ -52,10 +52,10 @@ export function RecentScans() {
                   }
                   aria-expanded={isSelected}
                   className={cn(
-                    "w-full rounded-md px-3 py-2 text-left transition-colors",
+                    "w-full rounded-md border px-3 py-2 text-left transition-colors",
                     isSelected
-                      ? "bg-muted text-foreground"
-                      : "text-foreground/80 hover:bg-muted/60",
+                      ? "border-border bg-muted/70 text-foreground"
+                      : "border-transparent text-foreground/80 hover:bg-muted/50",
                   )}
                 >
                   <span className="flex items-center justify-between gap-2">
@@ -94,7 +94,7 @@ export function RecentScans() {
               type="button"
               onClick={() => setSelectedId(null)}
               aria-label="Cerrar resumen del escaneo"
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              className="text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -103,25 +103,25 @@ export function RecentScans() {
           <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
             <div>
               <dt className="uppercase tracking-wide text-muted-foreground">Eventos</dt>
-              <dd className="font-semibold text-foreground">
+              <dd className="font-semibold tabular-nums text-foreground">
                 {selected.events_count}
               </dd>
             </div>
             <div>
               <dt className="uppercase tracking-wide text-muted-foreground">Hallazgos</dt>
-              <dd className="font-semibold text-foreground">
+              <dd className="font-semibold tabular-nums text-foreground">
                 {selected.findings_count}
               </dd>
             </div>
             <div>
               <dt className="uppercase tracking-wide text-muted-foreground">Claims OK</dt>
-              <dd className="font-semibold text-emerald-700 dark:text-emerald-300">
+              <dd className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {selected.claims_verified}
               </dd>
             </div>
             <div>
               <dt className="uppercase tracking-wide text-muted-foreground">Rechazados</dt>
-              <dd className="font-semibold text-red-700 dark:text-red-300">
+              <dd className="font-semibold tabular-nums text-red-600 dark:text-red-400">
                 {selected.claims_rejected}
               </dd>
             </div>
@@ -140,7 +140,7 @@ export function RecentScans() {
           </div>
 
           {selected.warning ? (
-            <p className="mt-2 text-[11px] leading-5 text-amber-700 dark:text-amber-300">
+            <p className="mt-2 text-[11px] leading-5 text-amber-600 dark:text-amber-400">
               {selected.warning}
             </p>
           ) : null}

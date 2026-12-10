@@ -19,7 +19,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 const severityOptions: Array<{ value: Severity | "all"; label: string }> = [
   { value: "all", label: "Todas" },
@@ -39,7 +38,7 @@ export function FindingsPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.24em] text-cyan-600 dark:text-cyan-400">
+          <p className="text-xs font-medium uppercase tracking-[0.24em] text-primary">
             Threat Triage
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -51,10 +50,10 @@ export function FindingsPage() {
           </p>
         </div>
         <div className="rounded-lg border border-border bg-card/60 px-4 py-3 text-right">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
             Hallazgos mostrados
           </p>
-          <p className="text-2xl font-semibold text-foreground">
+          <p className="text-2xl font-semibold tabular-nums text-foreground">
             {findings.data?.length ?? "—"}
           </p>
         </div>
@@ -64,7 +63,7 @@ export function FindingsPage() {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+              <Filter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <CardTitle>Filtros</CardTitle>
             </div>
             <CardDescription>Filtra por la severidad base de la regla.</CardDescription>
@@ -76,9 +75,6 @@ export function FindingsPage() {
                 size="sm"
                 variant={severity === option.value ? "default" : "outline"}
                 onClick={() => setSeverity(option.value)}
-                className={cn(
-                  severity === option.value && "text-slate-950",
-                )}
               >
                 {option.label}
               </Button>
@@ -99,7 +95,7 @@ export function FindingsPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted-foreground">
                     <th className="pb-3 pr-4 font-medium">ID</th>
                     <th className="pb-3 pr-4 font-medium">Regla</th>
                     <th className="pb-3 pr-4 font-medium">IP</th>
@@ -109,16 +105,16 @@ export function FindingsPage() {
                     <th className="pb-3 pr-4 font-medium">Evento</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/80">
+                <tbody>
                   {findings.data.map((finding) => (
                     <tr
                       key={finding.id}
-                      className="group transition-colors hover:bg-muted/40"
+                      className="border-b border-border transition-colors last:border-0 hover:bg-muted/50"
                     >
                       <td className="py-3 pr-4">
                         <Link
                           to={`/findings/${encodeURIComponent(finding.id)}`}
-                          className="font-mono text-sm text-cyan-700 hover:text-cyan-600 dark:text-cyan-300 dark:hover:text-cyan-200"
+                          className="whitespace-nowrap font-mono text-sm text-primary transition-colors hover:text-primary/80"
                         >
                           {finding.id}
                         </Link>
@@ -163,7 +159,7 @@ export function FindingsPage() {
       </Card>
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Search className="h-3 w-3" />
+        <Search className="h-3 w-3" aria-hidden="true" />
         Los detalles incluyen el evento crudo y el motivo de cada claim rechazado.
       </p>
     </div>
