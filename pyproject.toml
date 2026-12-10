@@ -61,7 +61,7 @@ include = ["src/threat_triage", "rules", "tests", "README.md", "LICENSE"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [".", "src"]
 addopts = "-ra --strict-markers"
 markers = [
     "benchmark: pruebas de rendimiento (pytest-benchmark)",
