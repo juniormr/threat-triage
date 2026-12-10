@@ -10,8 +10,9 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
+import httpx
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -44,6 +45,8 @@ from threat_triage.interfaces.store import (
 )
 
 _MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+_OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+_MODELS_TIMEOUT_SECONDS = 10.0
 
 app = FastAPI(
     title="Threat Triage API",
@@ -224,12 +227,20 @@ class DataResetSummary(BaseModel):
     cleared_findings: int
 
 
+class LLMModelOption(BaseModel):
+    """Modelo seleccionable desde la pantalla de Ajustes."""
+
+    id: str
+    name: str
+
+
 findings_router = APIRouter(prefix="/api/findings", tags=["findings"])
 rules_router = APIRouter(prefix="/api/rules", tags=["rules"])
 metrics_router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 scan_router = APIRouter(prefix="/api/scan", tags=["scan"])
 config_router = APIRouter(prefix="/api/config", tags=["config"])
 data_router = APIRouter(prefix="/api/data", tags=["data"])
+models_router = APIRouter(prefix="/api/models", tags=["models"])
 
 
 @app.get("/health", tags=["health"])
@@ -343,6 +354,56 @@ def update_public_config(request: ConfigUpdateRequest) -> PublicConfig:
     return PublicConfig.from_runtime(snapshot)
 
 
+@models_router.get("", response_model=list[LLMModelOption])
+def list_models() -> list[LLMModelOption]:
+    """Lista los modelos gratuitos publicados por OpenRouter.
+
+    El catálogo se consulta en vivo para que la pantalla de Ajustes no dependa
+    de un identificador fijo que puede retirarse. Cualquier fallo de red o de
+    formato se traduce en una lista vacía: el frontend ofrece entonces la
+    entrada manual como alternativa.
+    """
+
+    return _fetch_openrouter_free_models()
+
+
+def _fetch_openrouter_free_models() -> list[LLMModelOption]:
+    """Consulta OpenRouter y filtra los modelos sin coste de prompt/completion."""
+
+    try:
+        response = httpx.get(_OPENROUTER_MODELS_URL, timeout=_MODELS_TIMEOUT_SECONDS)
+        response.raise_for_status()
+        payload: Any = response.json()
+    except (httpx.HTTPError, ValueError):
+        return []
+
+    if not isinstance(payload, dict):
+        return []
+
+    entries = payload.get("data")
+    if not isinstance(entries, list):
+        return []
+
+    models: list[LLMModelOption] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        pricing = entry.get("pricing")
+        if not isinstance(pricing, dict):
+            continue
+        if pricing.get("prompt") != "0" or pricing.get("completion") != "0":
+            continue
+        model_id = entry.get("id")
+        if not isinstance(model_id, str) or not model_id.strip():
+            continue
+        name = entry.get("name")
+        display_name = name.strip() if isinstance(name, str) and name.strip() else model_id
+        models.append(LLMModelOption(id=model_id, name=display_name))
+
+    models.sort(key=lambda option: option.name.casefold())
+    return models
+
+
 @scan_router.post("", response_model=ScanSummary)
 def start_scan(
     store: Annotated[FindingStore, Depends(get_store)],
@@ -446,3 +507,4 @@ app.include_router(metrics_router)
 app.include_router(scan_router)
 app.include_router(config_router)
 app.include_router(data_router)
+app.include_router(models_router)

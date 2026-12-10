@@ -7,6 +7,7 @@ import {
   decisionRequestSchema,
   findingDetailSchema,
   findingSummarySchema,
+  llmModelSchema,
   metricsSummarySchema,
   scanSummarySchema,
   type ConfigUpdate,
@@ -42,7 +43,7 @@ export class RequestTimeoutError extends Error {
 }
 
 /** Límite duro para el escaneo: cubre los timeouts internos del backend. */
-const SCAN_TIMEOUT_MS = 25_000;
+const SCAN_TIMEOUT_MS = 60_000;
 
 async function apiRequest<T>(
   path: string,
@@ -145,6 +146,11 @@ export function updateConfig(payload: ConfigUpdate) {
 /** Elimina eventos y hallazgos en memoria para reiniciar el dashboard. */
 export function clearData() {
   return apiRequest("/data", dataResetSchema, { method: "DELETE" });
+}
+
+/** Descubre los modelos gratuitos disponibles en OpenRouter. */
+export function fetchModels() {
+  return apiRequest("/models", z.array(llmModelSchema));
 }
 
 export async function uploadScan(file: File) {

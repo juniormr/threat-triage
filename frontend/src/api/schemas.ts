@@ -151,3 +151,10 @@ export const dataResetSchema = z.object({
   cleared_findings: z.number(),
 });
 export type DataReset = z.infer<typeof dataResetSchema>;
+
+/** Modelo gratuito descubierto dinámicamente en OpenRouter. */
+export const llmModelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type LLMModel = z.infer<typeof llmModelSchema>;

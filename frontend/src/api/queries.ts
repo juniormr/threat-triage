@@ -6,6 +6,7 @@ import {
   fetchFinding,
   fetchFindings,
   fetchMetrics,
+  fetchModels,
   submitDecision,
   updateConfig,
   uploadScan,
@@ -85,6 +86,17 @@ export function useConfig() {
   return useQuery({
     queryKey: queryKeys.config,
     queryFn: fetchConfig,
+  });
+}
+
+/** Obtiene el catálogo de modelos gratuitos de OpenRouter. */
+export function useModels(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.models,
+    queryFn: fetchModels,
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
   });
 }
 

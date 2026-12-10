@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, KeyRound, Save, SlidersHorizontal, XCircle } from "lucide-react";
 
-import { useConfig, useUpdateConfig } from "@/api/queries";
+import { useConfig, useModels, useUpdateConfig } from "@/api/queries";
 import type { Config, ConfigUpdate } from "@/api/schemas";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-type Preset = "openai" | "groq" | "mock";
+type Preset = "openai" | "groq" | "openrouter" | "mock";
 
 const PRESETS: Record<Preset, { provider: string; baseUrl: string; model: string }> = {
   openai: {
@@ -27,6 +27,11 @@ const PRESETS: Record<Preset, { provider: string; baseUrl: string; model: string
     baseUrl: "https://api.groq.com/openai/v1",
     model: "llama-3.3-70b-versatile",
   },
+  openrouter: {
+    provider: "openai_compat",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "openrouter/free",
+  },
   mock: {
     provider: "mock",
     baseUrl: "",
@@ -37,6 +42,7 @@ const PRESETS: Record<Preset, { provider: string; baseUrl: string; model: string
 const PRESET_OPTIONS: Array<{ value: Preset; label: string }> = [
   { value: "openai", label: "OpenAI" },
   { value: "groq", label: "Groq" },
+  { value: "openrouter", label: "OpenRouter" },
   { value: "mock", label: "Mock" },
 ];
 
@@ -46,6 +52,9 @@ const inputClassName =
 function presetFromConfig(config: Config): Preset {
   if (config.provider === "mock") {
     return "mock";
+  }
+  if (config.base_url.includes("openrouter")) {
+    return "openrouter";
   }
   if (config.base_url.includes("groq")) {
     return "groq";
@@ -64,6 +73,9 @@ export function SettingsPage() {
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  const isOpenRouter = preset === "openrouter";
+  const models = useModels(isOpenRouter);
 
   useEffect(() => {
     if (!config.data) {
@@ -151,7 +163,8 @@ export function SettingsPage() {
               <CardTitle>Proveedor LLM</CardTitle>
             </div>
             <CardDescription>
-              OpenAI y Groq usan el adaptador compatible con OpenAI. Mock permite
+              OpenAI, Groq y OpenRouter usan el adaptador compatible con OpenAI.
+              OpenRouter muestra los modelos gratuitos disponibles. Mock permite
               probar el flujo sin red ni credenciales.
             </CardDescription>
           </CardHeader>
@@ -197,16 +210,48 @@ export function SettingsPage() {
                   <span className="text-xs font-medium text-slate-300">
                     Modelo
                   </span>
-                  <input
-                    className={inputClassName}
-                    type="text"
-                    value={model}
-                    onChange={(event) => setModel(event.target.value)}
-                    placeholder="gpt-4o-mini"
-                    disabled={isMock}
-                    spellCheck={false}
-                    autoComplete="off"
-                  />
+                  {isOpenRouter &&
+                  !models.isError &&
+                  models.data &&
+                  models.data.length > 0 ? (
+                    <select
+                      className={inputClassName}
+                      value={model}
+                      onChange={(event) => setModel(event.target.value)}
+                      disabled={isMock}
+                    >
+                      {model &&
+                      !models.data.some((option) => option.id === model) ? (
+                        <option value={model}>{model} (actual)</option>
+                      ) : null}
+                      {models.data.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      className={inputClassName}
+                      type="text"
+                      value={model}
+                      onChange={(event) => setModel(event.target.value)}
+                      placeholder={isOpenRouter ? "vendor/modelo:free" : "gpt-4o-mini"}
+                      disabled={isMock || (isOpenRouter && models.isPending)}
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
+                  )}
+                  {isOpenRouter ? (
+                    <span className="block text-[11px] leading-4 text-slate-500">
+                      {models.isPending
+                        ? "Consultando los modelos gratuitos de OpenRouter…"
+                        : models.isError ||
+                            (models.data && models.data.length === 0)
+                          ? "No se pudo obtener el catálogo; escribe el identificador manualmente."
+                          : `${models.data?.length ?? 0} modelos gratuitos disponibles.`}
+                    </span>
+                  ) : null}
                 </label>
 
                 <label className="space-y-2 sm:col-span-2">
@@ -298,8 +343,8 @@ export function SettingsPage() {
               </span>
             </div>
             <p className="text-[11px] leading-5 text-slate-500">
-              Si la API Key está vacía y eliges OpenAI o Groq, el escaneo
-              responderá 400 hasta que configures una clave.
+              Si la API Key está vacía y eliges OpenAI, Groq u OpenRouter, el
+              escaneo responderá 400 hasta que configures una clave.
             </p>
           </CardContent>
         </Card>

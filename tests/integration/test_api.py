@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -381,3 +382,112 @@ def test_clear_data_endpoint_empties_store(client: TestClient) -> None:
     assert metrics["claims_verified"] == 0
     assert metrics["claims_rejected"] == 0
     assert client.get("/api/findings").json() == []
+
+
+def _models_response(payload: dict[str, object]) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json=payload,
+        request=httpx.Request("GET", "https://openrouter.ai/api/v1/models"),
+    )
+
+
+def test_models_endpoint_returns_only_free_models(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload: dict[str, object] = {
+        "data": [
+            {
+                "id": "vendor/paid",
+                "name": "Modelo de pago",
+                "pricing": {"prompt": "0.000001", "completion": "0.000002"},
+            },
+            {
+                "id": "vendor/free-b",
+                "name": "Zeta free",
+                "pricing": {"prompt": "0", "completion": "0"},
+            },
+            {
+                "id": "vendor/free-a",
+                "name": "Alfa free",
+                "pricing": {"prompt": "0", "completion": "0"},
+            },
+            {
+                "id": "vendor/partial",
+                "name": "Solo prompt gratis",
+                "pricing": {"prompt": "0", "completion": "0.001"},
+            },
+            {"id": "vendor/no-pricing", "name": "Sin precios"},
+        ]
+    }
+
+    def fake_get(url: str, timeout: float) -> httpx.Response:
+        assert url == "https://openrouter.ai/api/v1/models"
+        assert timeout == 10.0
+        return _models_response(payload)
+
+    monkeypatch.setattr("threat_triage.interfaces.api.httpx.get", fake_get)
+
+    response = client.get("/api/models")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == [
+        {"id": "vendor/free-a", "name": "Alfa free"},
+        {"id": "vendor/free-b", "name": "Zeta free"},
+    ]
+
+
+def test_models_endpoint_returns_empty_list_on_network_error(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def failing_get(url: str, timeout: float) -> httpx.Response:
+        raise httpx.ConnectError(
+            "sin conexión",
+            request=httpx.Request("GET", url),
+        )
+
+    monkeypatch.setattr("threat_triage.interfaces.api.httpx.get", failing_get)
+
+    response = client.get("/api/models")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_models_endpoint_returns_empty_list_on_upstream_error(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "threat_triage.interfaces.api.httpx.get",
+        lambda *_args, **_kwargs: httpx.Response(
+            503,
+            request=httpx.Request("GET", "https://openrouter.ai/api/v1/models"),
+        ),
+    )
+
+    response = client.get("/api/models")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_models_endpoint_returns_empty_list_on_invalid_payload(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "threat_triage.interfaces.api.httpx.get",
+        lambda *_args, **_kwargs: httpx.Response(
+            200,
+            json={"data": "no es una lista"},
+            request=httpx.Request("GET", "https://openrouter.ai/api/v1/models"),
+        ),
+    )
+
+    response = client.get("/api/models")
+
+    assert response.status_code == 200
+    assert response.json() == []
