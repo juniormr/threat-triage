@@ -4,13 +4,15 @@ import {
   FileSearch,
   Fingerprint,
   Globe2,
+  Loader2,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
   Terminal,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
-import { useFinding } from "@/api/queries";
+import { useFinding, useRetryTriage } from "@/api/queries";
 import { ErrorState } from "@/components/common/ErrorState";
 import { DetailSkeleton } from "@/components/common/LoadingStates";
 import { ClaimCard } from "@/components/findings/ClaimCard";
@@ -50,6 +52,7 @@ function MetaItem({
 export function FindingDetailPage() {
   const { findingId } = useParams<{ findingId: string }>();
   const findingQuery = useFinding(findingId);
+  const retryTriage = useRetryTriage(findingId ?? "");
 
   if (findingQuery.isPending) {
     return <DetailSkeleton />;
@@ -230,10 +233,31 @@ export function FindingDetailPage() {
                   </div>
                 </div>
               ) : (
-                <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                  Este hallazgo aún no tiene triaje de LLM. Ejecuta el comando{" "}
-                  <code>triage</code> de la CLI o sube un log para generarlo.
-                </p>
+                <div className="space-y-3 rounded-lg border border-dashed border-border p-4">
+                  <p className="text-sm text-muted-foreground">
+                    Este hallazgo aún no tiene triaje de LLM. Reintenta el análisis con el
+                    proveedor configurado en Ajustes.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => retryTriage.mutate()}
+                    disabled={retryTriage.isPending}
+                  >
+                    {retryTriage.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {retryTriage.isPending ? "Analizando..." : "Reintentar Triaje con IA"}
+                  </Button>
+                  {retryTriage.isError ? (
+                    <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      {retryTriage.error.message}
+                    </p>
+                  ) : null}
+                </div>
               )}
             </CardContent>
           </Card>

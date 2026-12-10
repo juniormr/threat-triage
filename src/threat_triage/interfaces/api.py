@@ -329,6 +329,50 @@ def update_decision(
     return FindingDetail.from_record(record)
 
 
+@findings_router.post("/{finding_id}/triage", response_model=FindingDetail)
+def retry_finding_triage(
+    finding_id: str,
+    store: Annotated[FindingStore, Depends(get_store)],
+) -> FindingDetail:
+    """Reintenta el triaje con IA de un hallazgo con la configuración actual.
+
+    Usa el proveedor configurado en memoria (OpenRouter, Ollama o mock) y
+    persiste la propuesta verificada. El endpoint es síncrono a propósito: el
+    cliente del LLM es bloqueante y FastAPI lo ejecuta en el *threadpool*, igual
+    que el escaneo, para no congelar el bucle de eventos.
+    """
+
+    record = store.get(finding_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Hallazgo no encontrado.")
+
+    runtime_config = get_runtime_config().snapshot()
+    try:
+        llm = build_llm_provider(
+            runtime_config.provider,
+            runtime_config.model,
+            base_url=runtime_config.base_url,
+            api_key=runtime_config.api_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    service = TriageService(provider=llm, verifier=ClaimVerifier())
+    try:
+        proposed, claims, decision = service.triage(record.finding, record.event, llm)
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    updated = store.update_triage(
+        finding_id,
+        proposed.model_copy(update={"claims": claims}),
+        decision,
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Hallazgo no encontrado.")
+    return FindingDetail.from_record(updated)
+
+
 @metrics_router.get("/summary", response_model=MetricsSummary)
 def get_metrics(
     store: Annotated[FindingStore, Depends(get_store)],

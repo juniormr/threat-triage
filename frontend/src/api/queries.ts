@@ -8,6 +8,7 @@ import {
   fetchHistory,
   fetchMetrics,
   fetchModels,
+  retryTriage,
   submitDecision,
   updateConfig,
   uploadScan,
@@ -49,6 +50,22 @@ export function useSubmitDecision(findingId: string) {
       submitDecision(findingId, payload),
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.findingDetail(findingId), data);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
+    },
+  });
+}
+
+/** Reintenta el triaje con IA de un hallazgo y refresca su detalle. */
+export function useRetryTriage(findingId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => retryTriage(findingId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.findingDetail(findingId),
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.findings });
       void queryClient.invalidateQueries({ queryKey: queryKeys.metrics });
     },

@@ -51,6 +51,9 @@ export class RequestTimeoutError extends Error {
 /** Límite duro para el escaneo: cubre los timeouts internos del backend. */
 const SCAN_TIMEOUT_MS = 60_000;
 
+/** Límite duro para reintentar el triaje de un hallazgo concreto. */
+const TRIAGE_TIMEOUT_MS = 60_000;
+
 async function apiRequest<T>(
   path: string,
   schema: z.ZodType<T>,
@@ -135,6 +138,29 @@ export function submitDecision(
       body: JSON.stringify(body),
     },
   );
+}
+
+/** Reintenta el triaje con IA de un hallazgo usando la configuración actual. */
+export async function retryTriage(findingId: string) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), TRIAGE_TIMEOUT_MS);
+
+  try {
+    return await apiRequest(
+      `/findings/${encodeURIComponent(findingId)}/triage`,
+      findingDetailSchema,
+      { method: "POST", signal: controller.signal },
+    );
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new RequestTimeoutError(
+        "El triaje excedió el tiempo límite. Revisa la disponibilidad del modelo.",
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export function fetchConfig() {

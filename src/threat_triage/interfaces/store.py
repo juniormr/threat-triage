@@ -18,7 +18,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from threat_triage.adapters.rules import RuleCatalogError, load_rules
-from threat_triage.domain.models import Decision, Event, Finding, Rule, Severity
+from threat_triage.domain.models import (
+    Decision,
+    Event,
+    Finding,
+    LLMTriage,
+    Rule,
+    Severity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +170,33 @@ class FindingStore:
                 return None
             record.finding = record.finding.model_copy(update={"decision": decision})
             record.decision_note = note
+            return _copy_record(record)
+
+    def update_triage(
+        self,
+        finding_id: str,
+        triage: LLMTriage,
+        decision: Decision,
+    ) -> FindingRecord | None:
+        """Guarda el resultado de un triaje reintentado sobre un hallazgo.
+
+        Solo reemplaza la propuesta del LLM y la decisión determinista; conserva
+        la nota y el resto de metadatos del hallazgo.
+
+        Returns:
+            Copia del hallazgo actualizado, o ``None`` si no existe.
+        """
+
+        with self._lock:
+            record = self._records.get(finding_id)
+            if record is None:
+                return None
+            record.finding = record.finding.model_copy(
+                update={
+                    "llm_triage": triage.model_copy(deep=True),
+                    "decision": decision,
+                }
+            )
             return _copy_record(record)
 
     def replace_source(

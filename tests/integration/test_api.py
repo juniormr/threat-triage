@@ -169,6 +169,70 @@ def test_get_finding_returns_404_for_unknown_id(client: TestClient) -> None:
     assert response.status_code == 404
 
 
+def test_retry_triage_updates_finding_with_current_provider(client: TestClient) -> None:
+    get_runtime_config().update(provider="mock")
+
+    response = client.post("/api/findings/nginx-000016:SQLI-001/triage")
+
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["llm_triage"] is not None
+    assert len(payload["llm_triage"]["claims"]) == 2
+    assert payload["claims_verified"] == 1
+    assert payload["claims_rejected"] == 1
+    assert payload["severity_llm"] == "high"
+
+    fetched = client.get("/api/findings/nginx-000016:SQLI-001").json()
+    assert fetched["llm_triage"]["rationale"] == payload["llm_triage"]["rationale"]
+
+
+def test_retry_triage_returns_404_for_unknown_id(client: TestClient) -> None:
+    response = client.post("/api/findings/no-existe/triage")
+
+    assert response.status_code == 404
+
+
+def test_retry_triage_fills_a_finding_without_triage(client: TestClient) -> None:
+    store = FindingStore.from_parts(
+        [_rule()],
+        [_event()],
+        [
+            _finding().model_copy(
+                update={"llm_triage": None, "decision": Decision.PENDING}
+            )
+        ],
+    )
+    app.dependency_overrides[get_store] = lambda: store
+    get_runtime_config().update(provider="mock")
+
+    response = client.post("/api/findings/nginx-000016:SQLI-001/triage")
+
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["llm_triage"] is not None
+    assert len(payload["llm_triage"]["claims"]) == 2
+    assert payload["claims_verified"] == 1
+
+
+def test_retry_triage_returns_500_when_provider_fails(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FailingProvider:
+        def triage(self, finding: Finding, event: Event) -> LLMTriage:
+            raise LLMProviderError("El proveedor LLM excedió el tiempo de espera.")
+
+    monkeypatch.setattr(
+        "threat_triage.interfaces.api.build_llm_provider",
+        lambda *_args, **_kwargs: FailingProvider(),
+    )
+
+    response = client.post("/api/findings/nginx-000016:SQLI-001/triage")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "El proveedor LLM excedió el tiempo de espera."
+
+
 def test_metrics_summary_counts_events_findings_claims_and_decisions(
     client: TestClient,
 ) -> None:
