@@ -194,13 +194,15 @@ Estas decisiones se amplían en [threat-model.md](threat-model.md).
 
 ## Estado actual
 
-La Fase 1 ya implementa los tres matchers (`KMPMatcher`, `RabinKarpMatcher` y
+La Fase 1 implementa los tres matchers (`KMPMatcher`, `RabinKarpMatcher` y
 `AhoCorasickMatcher`) con pruebas unitarias, diferenciales y un benchmark
-comparativo. Los detectores, el verificador, las políticas y los adaptadores
-siguen siendo stubs con `NotImplementedError` intencional. La CLI y la API
-funcionan como esqueletos: `--help`, OpenAPI y endpoints de estado están
-disponibles; la lógica de negocio restante se implementará en las fases
-siguientes.
+comparativo. La Fase 2 añade el parser nginx, la carga validada del catálogo
+YAML, el `SignatureDetector` y el comando `scan`, que genera hallazgos JSON de
+forma determinista. `RateDetector`, la persistencia, el verificador, las
+políticas y los adaptadores LLM siguen siendo stubs con `NotImplementedError`
+intencional. La CLI y la API funcionan como esqueletos: `--help`, OpenAPI y
+endpoints de estado están disponibles; la lógica de negocio restante se
+implementará en las fases siguientes.
 
 Consulta [roadmap.md](roadmap.md) para el orden de implementación y los criterios
 de aceptación.

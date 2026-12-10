@@ -1,6 +1,6 @@
 # Threat Triage — Motor de triaje de amenazas verificable
 
-![Estado: En desarrollo — Fase 1](https://img.shields.io/badge/estado-en%20desarrollo%20%E2%80%94%20Fase%201-yellow)
+![Estado: En desarrollo — Fase 2](https://img.shields.io/badge/estado-en%20desarrollo%20%E2%80%94%20Fase%202-yellow)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/licencia-MIT-blue)
@@ -136,23 +136,29 @@ uv run threat-triage --help
 #    Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 python -m threat_triage.interfaces.cli --help
 
-# 5. Levantar la API
+# 5. Escanear el log sintético y generar report.json
+python -m threat_triage.interfaces.cli scan \
+  --input data/synthetic/access.log \
+  --output report.json
+
+# 6. Levantar la API
 uv run uvicorn threat_triage.interfaces.api:app --reload --port 8000
 
-# 6. Levantar el frontend
+# 7. Levantar el frontend
 cd frontend
 npm install
 npm run dev
 
-# 7. Alternativa reproducible con Docker Compose
+# 8. Alternativa reproducible con Docker Compose
 docker compose up --build
 ```
 
-En esta fase los comandos de la CLI son contratos documentados: `--help`
-funciona, pero `scan`, `triage`, `verify`, `report` y `bench` responden con
-`NotImplementedError` de forma deliberada. La API expone stubs que devuelven
-`{"status": "not_implemented"}`. El benchmark comparativo de matchers se ejecuta
-con el script `benchmarks/bench_matchers.py`.
+En esta fase `scan` implementa el pipeline completo —ingesta nginx, carga de
+reglas YAML, detección con Aho-Corasick y salida JSON—; `triage`, `verify`,
+`report` y `bench` siguen respondiendo con `NotImplementedError` de forma
+deliberada. La API expone stubs que devuelven `{"status": "not_implemented"}`.
+El benchmark comparativo de matchers se ejecuta con el script
+`benchmarks/bench_matchers.py`.
 
 > **Nota para Windows:** si la ruta del proyecto contiene caracteres no ASCII
 > (por ejemplo, `ñ`), el archivo `.pth` del *editable install* puede no
@@ -199,10 +205,10 @@ También están el [modelo de amenazas](docs/threat-model.md) y la
 ## Estado del proyecto
 
 - [x] Estructura hexagonal, configuración, tooling y documentación base.
-- [ ] **Fase 1 (en curso):** KMP, Rabin-Karp y Aho-Corasick implementados;
-  pruebas unitarias, diferenciales y benchmark listos. Faltan pruebas de
-  propiedades y mediciones documentadas.
-- [ ] **Fase 2:** reglas YAML, parser nginx, detector de firmas/frecuencia y CLI `scan`.
+- [x] **Fase 1:** KMP, Rabin-Karp y Aho-Corasick implementados; pruebas
+  unitarias, diferenciales y benchmark comparativo listos.
+- [ ] **Fase 2 (en curso):** cargador YAML, parser nginx, detector de firmas y
+  CLI `scan` implementados. Faltan `RateDetector`, persistencia y reportes.
 - [ ] **Fase 3:** verificación de claims, políticas, proveedores OpenAI-compatible/Ollama/Mock.
 - [ ] **Fase 4:** API real y frontend con dashboard y listado de hallazgos.
 - [ ] **Fase 5:** servidor MCP, benchmarks comparativos y datos sintéticos con mutantes.

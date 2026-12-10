@@ -6,12 +6,15 @@ cerrar cada fase.
 
 ## Estado actual
 
-- **Fase 1 en progreso.** Estructura hexagonal, configuración, contratos,
-  documentación, tooling y esqueleto de frontend completados. Los tres matchers
-  están implementados con pruebas unitarias, diferenciales y un benchmark
-  comparativo. Faltan las pruebas de propiedades, el comando `bench` de la CLI
-  y la publicación de mediciones en `docs/benchmarks.md`.
-- Las fases 2–5 están planificadas y sin implementar.
+- **Fase 1 completada en su núcleo.** Estructura hexagonal, configuración,
+  contratos, documentación, tooling y esqueleto de frontend completados. Los
+  tres matchers están implementados con pruebas unitarias, diferenciales y un
+  benchmark comparativo. Quedan pendientes el comando `bench` de la CLI y la
+  publicación de mediciones en `docs/benchmarks.md`.
+- **Fase 2 en curso.** Cargador YAML, parser nginx, detector de firmas,
+  servicios de ingesta y detección, y comando `scan` implementados. Faltan
+  `RateDetector`, persistencia y reportes.
+- Las fases 3–5 están planificadas y sin implementar.
 
 ## Fase 1 — Núcleo algorítmico
 
@@ -53,19 +56,19 @@ exponerlos por CLI.
 
 ### Entregables
 
-- [ ] Cargador de `rules/signatures.yaml` con validación Pydantic y errores
+- [x] Cargador de `rules/signatures.yaml` con validación Pydantic y errores
   claros.
-- [ ] `SignatureDetector` que use el matcher seleccionado y genere `Finding`
+- [x] `SignatureDetector` que use el matcher seleccionado y genere `Finding`
   deterministas.
 - [ ] `RateDetector` con ventana temporal y umbral configurables.
-- [ ] `NginxParser` para el formato combinado, con fixtures sintéticos.
+- [x] `NginxParser` para el formato combinado, con fixtures sintéticos.
 - [ ] Persistencia SQLModel: tablas de eventos, reglas y hallazgos; inicialización
   idempotente.
-- [ ] `IngestService` y `DetectService` implementados con inyección de
+- [x] `IngestService` y `DetectService` implementados con inyección de
   dependencias.
-- [ ] Comando `threat-triage scan` funcional con salida JSON o tabla.
-- [ ] Tests unitarios, de integración y de propiedades sobre detección.
-- [ ] Datos sintéticos en `data/synthetic/` con casos benignos y maliciosos.
+- [x] Comando `threat-triage scan` funcional con salida JSON o tabla.
+- [x] Tests unitarios, de integración y de propiedades sobre detección.
+- [x] Datos sintéticos en `data/synthetic/` con casos benignos y maliciosos.
 
 ### Done cuando
 

@@ -1,16 +1,28 @@
 """Interfaz de línea de comandos basada en Typer.
 
-Los comandos son el contrato operativo del motor. En esta fase exponen la
-superficie completa con stubs: `--help` funciona y cada comando falla de forma
-explícita hasta que se implemente la fase correspondiente.
+Los comandos son el contrato operativo del motor. ``scan`` implementa el
+pipeline determinista de la Fase 2; el resto de comandos expone la superficie
+completa y falla de forma explícita hasta que se implemente su fase.
 """
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 import typer
+
+from threat_triage.adapters.parsers.nginx import NginxParser
+from threat_triage.adapters.rules import RuleCatalogError, load_rules
+from threat_triage.application.detect import DetectService
+from threat_triage.application.ingest import IngestService
+from threat_triage.domain.detectors.signature import SignatureDetector
+from threat_triage.domain.matchers.aho_corasick import AhoCorasickMatcher
+from threat_triage.domain.matchers.base import PatternMatcher
+from threat_triage.domain.matchers.kmp import KMPMatcher
+from threat_triage.domain.matchers.rabin_karp import RabinKarpMatcher
 
 app = typer.Typer(
     name="threat-triage",
@@ -19,17 +31,68 @@ app = typer.Typer(
     add_completion=False,
 )
 
+_MATCHERS: dict[str, Callable[[], PatternMatcher]] = {
+    "kmp": KMPMatcher,
+    "rabin_karp": RabinKarpMatcher,
+    "aho_corasick": AhoCorasickMatcher,
+}
+
+
+def _build_matcher(name: str) -> PatternMatcher:
+    """Instancia el matcher solicitado por la CLI.
+
+    Args:
+        name: Identificador del algoritmo (``kmp``, ``rabin_karp`` o
+            ``aho_corasick``).
+
+    Returns:
+        Matcher listo para usarse.
+
+    Raises:
+        typer.BadParameter: Si el identificador no corresponde a un matcher.
+    """
+
+    factory = _MATCHERS.get(name.lower())
+    if factory is None:
+        raise typer.BadParameter(
+            f"Matcher desconocido: {name}. Usa kmp, rabin_karp o aho_corasick."
+        )
+    return factory()
+
 
 @app.command()
 def scan(
-    log_file: Annotated[
+    input_path: Annotated[
         Path,
-        typer.Argument(help="Archivo de logs a escanear (nginx combined format)."),
+        typer.Option(
+            "--input",
+            "-i",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+            help="Archivo de logs a escanear (nginx combined format).",
+        ),
     ],
     rules: Annotated[
         Path,
-        typer.Option("--rules", "-r", help="Catálogo YAML de reglas de detección."),
+        typer.Option(
+            "--rules",
+            "-r",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+            help="Catálogo YAML de reglas de detección.",
+        ),
     ] = Path("rules/signatures.yaml"),
+    output: Annotated[
+        Path,
+        typer.Option(
+            "--output",
+            "-o",
+            dir_okay=False,
+            help="Archivo JSON donde se guardan los hallazgos.",
+        ),
+    ] = Path("report.json"),
     matcher: Annotated[
         str,
         typer.Option(
@@ -37,19 +100,34 @@ def scan(
             "-m",
             help="Algoritmo de búsqueda: kmp | rabin_karp | aho_corasick.",
         ),
-    ] = "kmp",
-    output: Annotated[
-        Path | None,
-        typer.Option("--output", "-o", help="Archivo JSON de salida (opcional)."),
-    ] = None,
+    ] = "aho_corasick",
 ) -> None:
-    """Escanea logs y genera hallazgos deterministas.
+    """Escanea logs y genera hallazgos deterministas en JSON."""
 
-    Raises:
-        NotImplementedError: La implementación corresponde a la Fase 2.
-    """
+    try:
+        catalog = load_rules(rules)
+        events = IngestService(NginxParser()).read_logs(input_path)
+    except (RuleCatalogError, OSError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
-    raise NotImplementedError("El comando 'scan' se implementará en la Fase 2.")
+    detector = SignatureDetector(catalog, matcher=_build_matcher(matcher))
+    findings = DetectService(detector).detect(events)
+
+    payload = json.dumps(
+        [finding.model_dump(mode="json") for finding in findings],
+        indent=2,
+        ensure_ascii=False,
+    )
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(payload + "\n", encoding="utf-8")
+    except OSError as exc:
+        typer.echo(f"Error al escribir {output}: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(f"{len(events)} eventos procesados, {len(findings)} hallazgos encontrados.")
+    typer.echo(f"Resultados guardados en {output}")
 
 
 @app.command()

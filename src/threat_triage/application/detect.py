@@ -2,34 +2,33 @@
 
 from __future__ import annotations
 
-from threat_triage.domain.matchers.base import PatternMatcher
-from threat_triage.domain.models import Event, Finding, Rule
+from threat_triage.domain.detectors.signature import SignatureDetector
+from threat_triage.domain.models import Event, Finding
 
 
 class DetectService:
-    """Coordina matchers y reglas para producir hallazgos reproducibles."""
+    """Coordina el detector de firmas para producir hallazgos reproducibles."""
 
-    def __init__(self, matcher: PatternMatcher) -> None:
-        """Inyecta el matcher que usará el caso de uso.
+    def __init__(self, detector: SignatureDetector) -> None:
+        """Inyecta el detector configurado con el catálogo de reglas.
 
         Args:
-            matcher: Algoritmo de búsqueda seleccionado (KMP o Rabin-Karp).
+            detector: Detector de firmas que aplica las reglas habilitadas.
         """
 
-        self.matcher = matcher
+        self._detector = detector
 
-    def detect(self, events: list[Event], rules: list[Rule]) -> list[Finding]:
+    def detect(self, events: list[Event]) -> list[Finding]:
         """Ejecuta la detección sobre todos los eventos.
 
         Args:
             events: Eventos normalizados.
-            rules: Reglas cargadas desde el catálogo YAML.
 
         Returns:
             Hallazgos ordenados de forma estable (evento y posición).
-
-        Raises:
-            NotImplementedError: La implementación corresponde a la Fase 2.
         """
 
-        raise NotImplementedError("DetectService.detect se implementará en la Fase 2.")
+        return self._detector.detect(events)
+
+
+__all__ = ["DetectService"]
