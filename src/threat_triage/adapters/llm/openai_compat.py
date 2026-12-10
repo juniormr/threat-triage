@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from openai import OpenAI, OpenAIError
+from openai import APIConnectionError, APITimeoutError, OpenAI, OpenAIError
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import ValidationError
 
@@ -67,7 +67,14 @@ class OpenAICompatProvider(LLMProvider):
         self.base_url = base_url
         self.api_key = api_key
         self.model = model
-        self._client = OpenAI(base_url=base_url, api_key=api_key)
+        # Un proveedor lento nunca debe colgar el proceso indefinidamente:
+        # cada llamada se corta a los 20 s y se reintenta una única vez.
+        self._client = OpenAI(
+            base_url=base_url,
+            api_key=api_key,
+            timeout=20.0,
+            max_retries=1,
+        )
 
     def triage(self, finding: Finding, event: Event) -> LLMTriage:
         """Solicita al endpoint un triaje estructurado del hallazgo.
@@ -96,6 +103,17 @@ class OpenAICompatProvider(LLMProvider):
                 response_format={"type": "json_object"},
                 temperature=0.0,
             )
+        except APITimeoutError as exc:
+            # Debe ir antes que APIConnectionError: APITimeoutError hereda de ella.
+            raise LLMProviderError(
+                "El proveedor LLM excedió el tiempo de espera de 20 segundos. "
+                "Revisa la disponibilidad del servicio o intenta de nuevo más tarde."
+            ) from exc
+        except APIConnectionError as exc:
+            raise LLMProviderError(
+                "No se pudo conectar con el proveedor LLM. "
+                "Verifica la URL base, la red y las credenciales configuradas."
+            ) from exc
         except OpenAIError as exc:
             raise LLMProviderError(f"Fallo al invocar el proveedor LLM: {exc}") from exc
 

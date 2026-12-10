@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from threat_triage.adapters.llm.base import LLMProviderError
 from threat_triage.adapters.llm.mock import MockProvider
 from threat_triage.domain.models import (
     Claim,
@@ -201,6 +202,7 @@ def test_scan_upload_runs_full_pipeline_and_updates_store(client: TestClient) ->
     assert summary["claims_verified"] == 1
     assert summary["claims_rejected"] == 1
     assert summary["by_severity"]["critical"] == 1
+    assert summary["warning"] is None
 
     findings = client.get("/api/findings").json()
     assert len(findings) == 2
@@ -334,3 +336,34 @@ def test_scan_requires_api_key_from_settings(client: TestClient) -> None:
 
     assert response.status_code == 400
     assert "Ajustes" in response.json()["detail"]
+
+
+def test_scan_keeps_deterministic_results_when_llm_fails(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FailingProvider:
+        def triage(self, finding: Finding, event: Event) -> LLMTriage:
+            raise LLMProviderError("El proveedor LLM excedió el tiempo de espera.")
+
+    monkeypatch.setattr(
+        "threat_triage.interfaces.api.build_llm_provider",
+        lambda *_args, **_kwargs: FailingProvider(),
+    )
+
+    response = client.post(
+        "/api/scan",
+        files={"file": ("access.log", RAW_LOG.encode(), "text/plain")},
+        data={"provider": "mock", "matcher": "aho_corasick"},
+    )
+
+    assert response.status_code == 200, response.text
+    summary = response.json()
+    assert summary["events_processed"] == 1
+    assert summary["findings_detected"] == 1
+    assert summary["warning"] == (
+        "Detección determinista completada. El triaje con IA falló o excedió el tiempo de espera."
+    )
+
+    findings = client.get("/api/findings").json()
+    assert any(item["id"].startswith("upload-access-") for item in findings)

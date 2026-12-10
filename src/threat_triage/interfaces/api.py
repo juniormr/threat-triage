@@ -180,6 +180,8 @@ class ScanSummary(BaseModel):
     claims_rejected: int
     by_severity: dict[str, int]
     by_decision: dict[str, int]
+    # Advertencia no bloqueante, por ejemplo si el triaje con IA falló.
+    warning: str | None = None
 
 
 class PublicConfig(BaseModel):
@@ -321,7 +323,7 @@ def update_public_config(request: ConfigUpdateRequest) -> PublicConfig:
 
 
 @scan_router.post("", response_model=ScanSummary)
-async def start_scan(
+def start_scan(
     store: Annotated[FindingStore, Depends(get_store)],
     file: Annotated[UploadFile, File(description="Log nginx en formato combinado.")],
     provider: Annotated[
@@ -330,9 +332,14 @@ async def start_scan(
     ] = None,
     matcher: Annotated[str, Form(description="Algoritmo de búsqueda.")] = "aho_corasick",
 ) -> ScanSummary:
-    """Ejecuta ingesta, detección y triaje sobre un log subido."""
+    """Ejecuta ingesta, detección y triaje sobre un log subido.
 
-    raw_bytes = await file.read(_MAX_UPLOAD_BYTES + 1)
+    El endpoint es síncrono a propósito: el cliente de OpenAI es bloqueante y
+    FastAPI lo ejecuta en un hilo del *threadpool*, de modo que una llamada
+    lenta al LLM no congela el bucle de eventos ni el resto de la API.
+    """
+
+    raw_bytes = file.file.read(_MAX_UPLOAD_BYTES + 1)
     if len(raw_bytes) > _MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="El archivo supera el límite de 5 MB.")
     if not raw_bytes.strip():
@@ -365,11 +372,18 @@ async def start_scan(
 
     events_by_id = {event.id: event for event in events}
     service = TriageService(provider=llm, verifier=ClaimVerifier())
+    warning: str | None = None
     try:
         for finding in findings:
             service.triage(finding, events_by_id[finding.event_id], llm)
-    except LLMProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except LLMProviderError:
+        # Un fallo del LLM no debe descartar la detección determinista ni
+        # devolver un 5xx: los hallazgos se guardan con su severidad base y el
+        # frontend recibe una advertencia clara.
+        warning = (
+            "Detección determinista completada. "
+            "El triaje con IA falló o excedió el tiempo de espera."
+        )
 
     store.replace_source(source, events, findings)
     stats = summarize_findings(findings)
@@ -383,6 +397,7 @@ async def start_scan(
         claims_rejected=stats.claims_rejected,
         by_severity=stats.by_severity,
         by_decision=stats.by_decision,
+        warning=warning,
     )
 
 

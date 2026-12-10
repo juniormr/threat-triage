@@ -141,5 +141,6 @@ export const scanSummarySchema = z.object({
   claims_rejected: z.number(),
   by_severity: z.record(z.string(), z.number()),
   by_decision: z.record(z.string(), z.number()),
+  warning: z.string().nullable().optional(),
 });
 export type ScanSummary = z.infer<typeof scanSummarySchema>;

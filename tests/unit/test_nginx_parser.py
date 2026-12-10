@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime
 
 import pytest
@@ -74,3 +75,24 @@ def test_parse_lines_skips_corrupt_lines_and_assigns_positional_ids() -> None:
     assert len(events) == 1
     assert events[0].id == "nginx-000002"
     assert events[0].path == "/index.html"
+
+
+def test_parse_line_does_not_backtrack_catastrophically_on_special_characters() -> None:
+    """Un campo entrecomillado sin cierre no debe disparar un ReDoS.
+
+    El caso combina los caracteres que más suelen romper expresiones regulares
+    con alternancias anidadas: ``%20``, comillas simples y una comilla doble
+    sin escapar que nunca se cierra.
+    """
+
+    adversarial = (
+        "203.0.113.10 - - [08/Dec/2026:10:00:01 +0000] "
+        '"GET /search?' + "%20" * 5000 + "'" + "a" * 5000
+    )
+
+    started = time.monotonic()
+    event = NginxParser().parse_line(adversarial)
+    elapsed = time.monotonic() - started
+
+    assert event is None
+    assert elapsed < 2.0
